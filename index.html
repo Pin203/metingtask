@@ -20,7 +20,18 @@
 </section><section><h2>02　Công việc <span id="count"></span></h2>
 <nav><button id="add">+ Thêm việc</button><button id="export">Xuất CSV</button><button id="json">Lưu JSON</button></nav>
 <p><small>Đề xuất cần bạn duyệt. Không tự gửi hay giao việc cho người khác.</small></p>
-<div id="list"></div></section></main><script>
+<div id="list"></div></section></main><section id="bridge" style="margin:18px 0"><h2>03　Chuyển việc sang Kanban</h2>
+<p id="mode">Chế độ thử · Dữ liệu mẫu trong bộ nhớ</p>
+<details id="connection"><summary>Kết nối API khi được phép</summary>
+<p>Chỉ dùng máy chủ bạn quản lý. Đăng nhập ở ứng dụng quản lý việc trước. Mã truy cập chỉ giữ trong bộ nhớ tab. Không lưu vào JSON hoặc gửi đến AI.</p>
+<label>Địa chỉ API<input id="host" placeholder="https://ten-mien-cua-ban/api"></label>
+<label>Access token<input id="access" type="password" autocomplete="off"></label>
+<nav><button id="connect">Kết nối để đọc bảng</button><button id="offline">Ngắt kết nối</button></nav></details>
+<label>Không gian / Dự án / Bảng<select id="board"></select></label>
+<label>Cột đích<select id="column"></select></label>
+<p>Chọn tài khoản nhận việc và ngày cụ thể ở từng thẻ trước khi duyệt. Chỉ gửi tên việc, mã liên quan, vị trí và hạn. Không gửi biên bản.</p>
+<button class="primary" id="send">Mô phỏng đồng bộ</button><p id="result" role="status"></p></section>
+<script>
 function capture(stream, Recorder, finish, fail){
  const release=()=>stream.getTracks().forEach(t=>t.stop());
  let r,parts=[],closed=false;
@@ -132,11 +143,11 @@ function show(){
   confirmBox.onchange=()=>{if(!r.task.trim()){confirmBox.checked=false;say('Điền công việc trước khi duyệt.')}r.ok=confirmBox.checked;count()};
   for(let [key,caption] of [['task','Việc cần làm'],['person','Phụ trách'],['due','Hạn chót']]){
    const label=el('label',caption),input=el('input');input.value=r[key];input.placeholder=key==='person'?'Chưa phân công':key==='due'?'Chưa rõ':'Nhập công việc';
-   input.oninput=()=>{r[key]=input.value;r.ok=false;confirmBox.checked=false;count()};label.append(input);(key==='task'?card:pair).append(label)
+   input.oninput=()=>{r[key]=input.value;if(key==='person'){r.memberId='';card.querySelector('select').value=''}if(key==='due'){r.date='';card.querySelector('[type=date]').value=''}r.ok=false;confirmBox.checked=false;count()};label.append(input);(key==='task'?card:pair).append(label)
   }
   const del=el('button','Xóa'),ok=el('label',' Duyệt việc này');ok.prepend(confirmBox);
   del.onclick=()=>{rows.splice(i,1);show()};const nav=el('nav');nav.append(ok,del);
-  card.append(pair,el('small',r.quote?'Trích dẫn · '+r.quote:'Thêm thủ công'),nav);list.append(card)
+  card.append(pair,fields(r),el('small',r.quote?'Trích dẫn · '+r.quote:'Thêm thủ công'),nav);list.append(card)
  })
 }
 $('add').onclick=()=>{rows.unshift({person:'',task:'',due:'',quote:''});show();$('list').querySelector('input').focus()};
@@ -216,5 +227,165 @@ async function check(){
  verify(result.length===1&&!result[0].person&&!result[0].due,'Lọc trích dẫn, tên và hạn thiếu căn cứ');
  return results
 }
-$('unit').onclick=async()=>{try{const result=await check();$('checks').textContent=result.length+' kiểm tra đạt · '+result.join(' · ')}catch(e){$('checks').textContent='Lỗi '+e.message}};
+$('unit').onclick=async()=>{try{const result=await check();const syncCount=await verifySync();$('checks').textContent=(result.length+syncCount)+' kiểm tra đạt (gồm 12 kiểm tra Kanban) · '+result.join(' · ')}catch(e){$('checks').textContent='Lỗi '+e.message}};
+function makeBatch(rows,ctx){
+ if(!ctx.board||!ctx.list||!ctx.lists.some(l=>l.id===ctx.list&&l.board===ctx.board))throw Error('Chọn bảng và cột hợp lệ.');
+ const picked=rows.filter(r=>r.ok);
+ if(!picked.length)throw Error('Hãy duyệt ít nhất một việc.');
+ const seen=new Set();
+ return picked.map((r,i)=>{
+  const member=ctx.members.find(m=>['admin','member'].includes(m.role)&&m.id===r.memberId&&m.board===ctx.board);
+  if(!member)throw Error('Chọn tài khoản nhận việc cho “'+r.task+'”.');
+  if(!r.task.trim())throw Error('Thiếu nội dung việc.');
+  if(r.due.trim()&&!r.date)throw Error('Chốt ngày cụ thể cho “'+r.task+'”.');
+  if(r.date&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new Date(r.date).toISOString().slice(0,10)!==r.date))throw Error('Ngày không hợp lệ.');
+  const key=JSON.stringify([ctx.board,ctx.list,member.id,r.task.trim().toLowerCase().replace(/\s+/g,' '),r.date||'']);
+  if(seen.has(key))throw Error('Có hai việc giống nhau. Hãy kiểm tra lại.');
+  seen.add(key);
+  return {key,title:r.task.trim(),boardId:ctx.board,listId:ctx.list,assigneeId:member.id,dueDate:r.date||null}
+ })
+}
+async function verifySync(){
+ const ctx={board:'b',list:'l',lists:[{id:'l',board:'b'}],members:[{id:'1',board:'b',role:'member'},{id:'2',board:'z',role:'member'}]};
+ const r={ok:true,task:'Gửi báo cáo',person:'Lan',memberId:'1',due:'trước thứ Sáu',date:'2027-01-08',quote:'private'};
+ const invalid=[[{...r,ok:false}],[{...r,memberId:''}],[{...r,memberId:'2'}],[{...r,date:''}],[{...r,date:'2027-02-30'}],[r,{...r,task:' GỬI  báo cáo '}]];
+ for(const entries of invalid){
+  let rejected=false;try{makeBatch(entries,ctx)}catch{rejected=true}
+  if(!rejected)throw Error('Preflight failed')
+ }
+ let rejected=false;try{makeBatch([r],{...ctx,board:'z'})}catch{rejected=true}
+ if(!rejected)throw Error('Board mismatch');
+ const batch=makeBatch([r,{...r,task:'Việc 2',due:'',date:''},{...r,ok:false}],ctx);
+ if(batch.length!==2||batch[1].dueDate!==null||JSON.stringify(batch).includes('private'))throw Error('Invalid fields');
+
+ const calls=[],ledger=new Map(),remote=[];let fail=true;
+ const api=async(method,path,data)=>{
+  calls.push({method,path,data});
+  if(method==='GET')return remote;
+  if(method==='POST'){remote.push({...data,list_id:data.listId,assignee_id:data.assigneeId});return {id:data.id}}
+  if(fail){fail=false;throw Error('test')}
+  remote.find(t=>t.id===data.id).dueDate=data.dueDate;return {}
+ };
+ let n=0;const id=()=>String(++n);
+ try{await sync(batch,api,ledger,id)}catch{}
+ if(remote.length!==1||calls[1].data.dueDate!==undefined)throw Error('POST');
+ await sync(batch,api,ledger,id);
+ await sync(batch,api,ledger,id);
+ if(remote.length!==2||remote[0].dueDate!==r.date||calls.filter(c=>c.method==='POST').length!==2||calls.filter(c=>c.method==='PUT').length!==2)throw Error('Retry');
+ if(JSON.stringify(calls).includes('private'))throw Error('Transcript');
+ const view={...ctx,members:[{id:'1',board:'b',role:'viewer'}]};
+ let denied=false;try{makeBatch([r],view)}catch{denied=true}
+ if(!denied)throw Error('Viewer');
+ return 12
+}
+async function sync(batch,api,ledger,uuid=()=>crypto.randomUUID()){
+ let created=0,updated=0,skipped=0;
+ const existing=await api('GET','/tasks?boardId='+encodeURIComponent(batch[0].boardId));
+ if(!Array.isArray(existing))throw Error('Không đọc được danh sách thẻ.');
+ for(const t of batch){
+  const prev=ledger.get(t.key);
+  if(prev?.done){skipped++;continue}
+  const id=prev?.id||uuid();
+  let found=existing.find(x=>x.id===id);
+  if(found&&(found.title!==t.title||found.list_id!==t.listId||found.assignee_id!==t.assigneeId))throw Error('Thẻ đã thay đổi, cần kiểm tra lại.');
+  if(!found){
+   if(existing.some(x=>x.title.trim().toLowerCase()===t.title.toLowerCase()&&x.list_id===t.listId&&x.assignee_id===t.assigneeId))throw Error('Đã có thẻ tương tự trên bảng. Kiểm tra trước khi gửi tiếp.');
+   ledger.set(t.key,{id});
+   const position=existing.filter(x=>x.list_id===t.listId).reduce((n,x)=>Math.max(n,Number(x.position)+1),0);
+   const {title,boardId,listId,assigneeId}=t;
+   const saved=await api('POST','/tasks',{id,title,boardId,listId,assigneeId,position});
+   if(saved?.id!==id)throw Error('Chưa xác nhận được mã thẻ.');
+   created++;
+   if(!existing.some(x=>x.id===id))existing.push({id,title,list_id:listId,assignee_id:assigneeId,position});
+  }
+  if(t.dueDate&&found?.dueDate!==t.dueDate){
+   await api('PUT','/tasks',{id,dueDate:t.dueDate});updated++
+  }
+  ledger.set(t.key,{id,done:true})
+ }
+ return {created,updated,skipped}
+}
+
+const sample=[{id:'ws',name:'Nhóm mẫu',projects:[{id:'p',name:'Ra mắt',boards:[{id:'b',name:'Sprint 01'}]}]}];
+const sampleTasks=[],demoLedger=new Map(),liveLedger=new Map();
+async function fake(method,path,data){
+ if(path.endsWith('/members'))return ['Lan','Minh','An'].map((name,i)=>({name,id:'u'+i,role:'member'}));
+ if(path.endsWith('/lists'))return [{id:'l',name:'Cần làm'},{id:'m',name:'Đang làm'}];
+ if(method==='GET')return sampleTasks.slice();
+ if(method==='POST'){sampleTasks.push({...data,list_id:data.listId,assignee_id:data.assigneeId});return {id:data.id}}
+ if(method==='PUT'){Object.assign(sampleTasks.find(x=>x.id===data.id),data);return {}}
+}
+let api=fake,ctx={members:[],lists:[]},serial=0,locked=false;
+function options(node,items){
+ node.replaceChildren(new Option('Chọn…',''));
+ for(const i of items)node.add(new Option(i.name,i.id))
+}
+function clearMap(){
+ for(const r of rows){r.memberId='';r.ok=false}
+ $('result').textContent='';show()
+}
+function boards(data){
+ serial++;ctx={members:[],lists:[]};options($('column'),[]);
+ options($('board'),data.flatMap(w=>w.projects.flatMap(p=>p.boards.map(b=>({id:b.id,name:[w.name,p.name,b.name].join(' / ')})))));
+ clearMap();
+ $('send').disabled=true;
+ if(api===fake){$('board').value='b';loadBoard()}
+}
+async function loadBoard(){
+ const board=$('board').value,v=++serial;
+ ctx={members:[],lists:[]};options($('column'),[]);clearMap();$('send').disabled=true;
+ if(!board)return;
+ try{
+  const prefix='/boards/'+encodeURIComponent(board);
+  const [ms,ls]=await Promise.all([api('GET',prefix+'/members'),api('GET',prefix+'/lists')]);
+  if(v!==serial)return;
+  ctx={board,members:ms.filter(m=>['admin','member'].includes(m.role)).map(m=>({...m,board})),lists:ls.map(l=>({...l,board}))};
+  options($('column'),ctx.lists);
+  if(api===fake)$('column').value='l';
+  show();$('send').disabled=false
+ }catch{if(v===serial)$('result').textContent='Không đọc được thành viên hoặc cột. Kiểm tra quyền truy cập.'}
+}
+function fields(r){
+ const wrap=el('div'),a=el('label','Tài khoản nhận việc'),b=el('label','Ngày đã chốt'),person=el('select'),due=el('input');
+ options(person,ctx.members.map(m=>({id:m.id,name:m.name+' · '+(m.email||m.id)})));
+ person.value=r.memberId||'';due.type='date';due.value=r.date||'';
+ person.onchange=()=>{r.memberId=person.value;r.ok=false;show()};
+ due.onchange=()=>{r.date=due.value;r.ok=false;show()};
+ a.append(person);b.append(due);wrap.append(a,b);return wrap
+}
+$('board').onchange=loadBoard;
+$('column').onchange=()=>{for(const r of rows)r.ok=false;show()};
+$('offline').onclick=()=>{api=fake;liveLedger.clear();$('access').value='';$('mode').textContent='Chế độ thử · Dữ liệu mẫu';$('send').textContent='Mô phỏng đồng bộ';boards(sample)};
+$('connect').onclick=async()=>{
+ if(api!==fake)return say('Ngắt kết nối hiện tại trước.');
+ try{
+  const u=new URL($('host').value),token=$('access').value.trim();
+  if(!token||u.username||u.password||u.search||u.hash||!/^\/api\/?$/.test(u.pathname)||!(u.protocol==='https:'||u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))throw Error();
+  if(!confirm('Cho phép gửi mã truy cập và đọc bảng từ '+u.origin+'?'))return;
+  $('bridge').inert=true;
+  const client=async(method,path,body)=>{
+   const res=await fetch(u.origin+'/api'+path,{method,body:JSON.stringify(body),credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},signal:AbortSignal.timeout(20000)});
+   if(!res.ok)throw Error('API trả về '+res.status);
+   return res.status===204?{}:res.json()
+  };
+  const data=await client('GET','/home');
+  if(!Array.isArray(data))throw Error();
+  api=client;boards(data);$('mode').textContent='Đang kết nối '+u.origin;$('send').textContent='Xác nhận và gửi thẻ';$('connection').open=false
+ }catch{api=fake;boards(sample);$('result').textContent='Không kết nối được. Kiểm tra URL, token và CORS.'}
+ finally{$('bridge').inert=false;$('access').value=''}
+};
+$('send').onclick=async()=>{
+ if(locked)return;
+ try{
+  const batch=makeBatch(rows,{...ctx,list:$('column').value});
+  const summary=batch.map(t=>t.title+' → '+ctx.members.find(m=>m.id===t.assigneeId).name+' · '+(t.dueDate||'không hạn')).join('\n');
+  if(api!==fake&&!confirm($('mode').textContent+'\n'+$('board').selectedOptions[0].text+' / '+$('column').selectedOptions[0].text+'\n'+summary+'\nTạo các thẻ trên hệ thống thật?'))return;
+  locked=true;$('bridge').inert=true;document.querySelector('main').inert=true;
+  const out=await sync(batch,api,api===fake?demoLedger:liveLedger);
+  $('result').style.whiteSpace='pre-wrap';
+  $('result').textContent=(api===fake?'Mô phỏng · ':'')+'Tạo '+out.created+' · Cập nhật hạn '+out.updated+' · Bỏ qua '+out.skipped+'\n'+summary
+ }catch(e){$('result').textContent=e.message+' Nếu đã gửi một phần, giữ tab này và kiểm tra bảng trước khi thử lại.'}
+ finally{locked=false;$('bridge').inert=false;document.querySelector('main').inert=false}
+};
+boards(sample);
 </script></html>
