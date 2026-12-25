@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phòng họp · metingtask</title><link rel="stylesheet" href="room.css">
+<script src="room.js" defer></script></head><body>
+<header><a href="/" target="_blank" rel="noopener">◉ metingtask</a><span id="status" role="status">Chưa kết nối</span></header>
+<main>
+<section id="lobby">
+<small>PHÒNG HỌP VIDEO</small>
+<h1 id="heading">Gặp nhau, chốt việc.</h1>
+<p>Phòng riêng bằng liên kết cho tối đa 6 người. Chỉ chia sẻ liên kết với người được mời.</p>
+<form id="join"><label>Tên hiển thị<input id="name" maxlength="48" required placeholder="Tên của bạn" autocomplete="name"></label>
+<p><label><input type="checkbox" id="wantMic" checked> Micro</label>　<label><input type="checkbox" id="wantCam" checked> Camera</label></p>
+<button class="green" id="enter">Tạo phòng</button></form>
+<p id="hint" role="alert">Bạn có thể bỏ chọn cả hai để chỉ nghe và xem.</p>
+</section>
+<div id="meeting" hidden>
+<nav><button id="copy">Sao chép liên kết</button><span id="size"></span><span id="indicator" role="status"></span></nav>
+<div class="layout"><div>
+<div id="tiles"></div>
+<nav class="tools"><button id="mic"></button><button id="cam"></button><button id="screen">Chia sẻ màn hình</button><button id="leave" class="red">Rời phòng</button></nav>
+<section><strong>Ghi âm cuộc họp</strong>
+<p>Chủ phòng có thể lưu tiếng của cả nhóm trên máy khi tất cả đồng ý. Rút đồng ý sẽ dừng ghi. Không thu hình.</p>
+<label><input id="consent" type="checkbox"> Tôi đồng ý cho ghi âm</label>
+<nav><button id="record" hidden>Ghi âm nhóm</button><span id="approval"></span></nav>
+</section></div>
+<aside><h2>Trong phòng</h2><div id="people"></div><h2>Trò chuyện</h2>
+<div id="messages" aria-live="polite"></div><form id="send"><input aria-label="Tin nhắn" id="text" maxlength="1500" placeholder="Nhắn cả nhóm…" required><button>Gửi</button></form></aside></div>
+</div>
+<section id="notes" hidden>
+<h2>Biên bản của bạn</h2>
+<div id="downloads"></div>
+<p>Nghe lại bản ghi và nhập nội dung. Tin nhắn chỉ được thêm khi bạn chọn. Không tự gửi dữ liệu đến AI.</p>
+<textarea id="memo" rows="5" aria-label="Biên bản" placeholder="Lan sẽ gửi báo cáo trước thứ Sáu."></textarea>
+<nav><button id="append">Thêm tin nhắn mới</button><button id="tasks" class="green">Mở trang phân việc ↗</button></nav>
+<p id="noteStatus" role="status"></p>
+</section></main></body></html>

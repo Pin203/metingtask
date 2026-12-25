@@ -6,7 +6,7 @@
 <h1>Họp xong, rõ việc.</h1>
 <small>Ghi lại cuộc họp · Đối chiếu câu gốc · Chốt việc theo người</small>
 <p id="msg" role="status">Dán nội dung hoặc thu âm để bắt đầu. Tải dữ liệu cần giữ trước khi đóng trang.</p>
-<main><section><h2>01　Cuộc họp</h2>
+<main><section><a href="room.html" style="color:inherit">↗ Vào phòng họp video</a><h2>01　Cuộc họp</h2>
 <label>Tên cuộc họp<input id="title" value="Họp nhóm"></label>
 <label>Người tham gia, cách nhau bằng dấu phẩy<input id="names" placeholder="Lan, Minh, An"></label>
 <label><input type="checkbox" id="consent"> Mọi người đã đồng ý thu âm.</label>
@@ -388,4 +388,14 @@ $('send').onclick=async()=>{
  finally{locked=false;$('bridge').inert=false;document.querySelector('main').inert=false}
 };
 boards(sample);
+try {
+ const meeting=JSON.parse(sessionStorage.getItem('meeting'));
+ if(meeting){
+  sessionStorage.removeItem('meeting');
+  $('source').value=meeting.source;
+  $('names').value=meeting.names.join(', ');
+  $('title').value='Họp nhóm';
+  say('Đã nhận biên bản. Kiểm tra tên, sau đó chọn cách tách việc.');
+ }
+} catch {}
 </script></html>
