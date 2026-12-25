@@ -1,7 +1,10 @@
 const test=require('node:test');
 function checks(createHub){
   let n=0;
-  const hub=createHub(()=>String(++n));
+  const removed=[];
+  const hub=createHub(()=>String(++n),(s,channel,id)=>{
+    s.send(JSON.stringify({type:'welcome',channel,id}));
+  },(channel,id)=>removed.push(id));
   function join(key='a'){
     const handlers={}, inbox=[];
     const socket={
@@ -20,12 +23,11 @@ function checks(createHub){
     passed.push(label);
   }
   const a=join(), b=join(), c=join('b');
-  a.emit('signal',{to:'3',data:'private'});
-  check(c.inbox.length===2,'isolate signals');
-  a.emit('signal',{to:'2',from:'3',data:'hello'});
-  check(b.last().from==='1','reject forged sender');
+  check(a.inbox[0].channel===b.inbox[0].channel && c.inbox[0].channel!==a.inbox[0].channel,'isolated SFU rooms');
   b.emit('chat',{text:' hi ',name:'Fake'});
-  check(a.last().name==='Person 2' && a.last().text==='hi' && c.inbox.length===2,'room chat');
+  check(a.last().name==='Person 3' && a.last().text==='hi' && c.inbox.length===2,'room chat');
+  b.emit('hand',{value:true});
+  check(a.last().members[1].hand && !a.last().members[0].hand,'raise own hand');
   a.emit('consent',{value:true});
   a.emit('record',{value:true});
   check(!a.last().recording,'require unanimous consent');
@@ -39,9 +41,27 @@ function checks(createHub){
   for(const s of [a,b])s.emit('consent',{value:true});
   a.emit('record',{value:true});
   a.close();
-  check(b.last().host==='2' && !b.last().recording,'host departure');
-  for(let i=0;i<5;i++)join();
-  check(b.last().members.length===6 && join().code===4001,'capacity');
+  check(b.last().host==='3' && removed.includes('1') && !b.last().recording,'host departure');
+  for(let i=0;i<49;i++)join();
+  check(b.last().members.length===50 && join().code===4001,'capacity');
   return passed;
 }
 test('room policy',()=>checks(require('../hub')));
+
+function checkPages(subscribe){
+  const groups=Array.from({length:49},()=>['microphone','camera','screen_share'].map(source=>({
+    source,kind:source==='microphone'?'audio':'video',isDesired:false,
+    setSubscribed(value){this.isDesired=value}
+  })));
+  for(let page=0;page<7;page++){
+    groups.forEach((pubs,i)=>subscribe(pubs,Math.floor(i/8)===page));
+    const active=groups.flat().filter(p=>p.isDesired);
+    if(active.filter(p=>p.kind==='audio').length!==49 ||
+       active.some(p=>p.source==='camera') ||
+       active.filter(p=>p.kind==='video').length!==(page===6?1:8))throw Error('page '+page);
+  }
+  const camera=groups[0].slice(0,2);
+  subscribe(camera,true);
+  if(!camera[1].isDesired)throw Error('camera restore');
+}
+test('subscribe to audio across pages and prioritize screens',()=>checkPages(require('../subscriptions')));

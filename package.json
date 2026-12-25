@@ -7,7 +7,9 @@
     "test:browser": "node test/browser.js"
   },
   "dependencies": {
-    "ws": "^8.18.3"
+    "ws": "^8.18.3",
+    "livekit-client": "^2.15.0",
+    "livekit-server-sdk": "^2.13.0"
   },
   "devDependencies": {
     "playwright": "^1.56.1"

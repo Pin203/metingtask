@@ -3,6 +3,8 @@ const {fork}=require('node:child_process');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 async function run(){
+  assert(/^ws:\/\/(127\.0\.0\.1|localhost):\d+$/.test(process.env.LIVEKIT_URL),
+    'Use a local LiveKit test server only');
   const server=fork(require.resolve('../server'),[],{silent:true,env:{...process.env,HOST:'127.0.0.1',PORT:'0',PUBLIC_ORIGIN:''}});
   let browser;
   try{
@@ -27,6 +29,8 @@ async function run(){
       const v=document.querySelectorAll('video')[1];
       return v?.videoWidth>0 && v.srcObject.getAudioTracks()[0]?.readyState==='live';
     });
+    await b.click('#hand');
+    await a.waitForFunction(()=>document.querySelector('#people').textContent.includes('✋'));
     await b.fill('#text','Lan sẽ gửi báo cáo');
     await b.click('#send button');
     await a.waitForSelector('#messages p');

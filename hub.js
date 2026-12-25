@@ -1,5 +1,5 @@
 'use strict';
-function createHub(uuid) {
+function createHub(uuid, admit, remove) {
   const rooms = new Map();
   const send = (peer, data) => peer.socket.send(JSON.stringify(data));
   const broadcast = (room, data) => {
@@ -8,8 +8,8 @@ function createHub(uuid) {
   function roster(room) {
     broadcast(room, {
       type: 'room', host: room.host, recording: room.recording,
-      members: Array.from(room.members.values(), ({id,name,mic,cam,consent}) =>
-        ({id,name,mic,cam,consent}))
+      members: Array.from(room.members.values(), ({id,name,mic,cam,consent,hand}) =>
+        ({id,name,mic,cam,consent,hand}))
     });
   }
   function reset(room) {
@@ -22,6 +22,7 @@ function createHub(uuid) {
     function leave() {
       if (!room) return;
       room.members.delete(me.id);
+      remove(room.channel,me.id);
       reset(room);
       if (!room.members.size) rooms.delete(key);
       else {
@@ -45,28 +46,27 @@ function createHub(uuid) {
             !m.name.trim() || m.name.length > 48) return socket.close(1008);
         key = m.key;
         const current = rooms.get(key);
-        if (current?.recording || current?.members.size >= 6)
+        if (current?.recording || current?.members.size >= 50)
           return socket.close(4001, 'busy');
         if (!current && rooms.size >= 100) return socket.close(4001, 'busy');
-        room = current || {members:new Map(), host:me.id, recording:false};
+        room = current || {members:new Map(), host:me.id, channel:uuid(), recording:false};
         rooms.set(key,room);
         me.name = m.name.trim();
         me.mic = m.mic === true;
         me.cam = m.cam === true;
         room.members.set(me.id,me);
         reset(room);
-        send(me,{type:'welcome', id:me.id});
+        admit(socket,room.channel,me.id);
         return roster(room);
       }
       switch(m.type) {
-        case 'signal': {
-          const dst = room.members.get(m.to);
-          if (dst && dst !== me) send(dst,{type:'signal', from:me.id, data:m.data});
-          break;
-        }
         case 'chat':
           if (typeof m.text === 'string' && m.text.trim() && m.text.length <= 1500)
             broadcast(room,{type:'chat', name:me.name, text:m.text.trim()});
+          break;
+        case 'hand':
+          me.hand=m.value===true;
+          roster(room);
           break;
         case 'media':
           me.mic = m.mic === true;
@@ -75,7 +75,7 @@ function createHub(uuid) {
           break;
         case 'consent':
           me.consent = m.value === true;
-          if (!me.consent && room.recording) reset(room);
+          if (m.value !== true && room.recording) reset(room);
           roster(room);
           break;
         case 'record':

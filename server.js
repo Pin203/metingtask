@@ -4,10 +4,27 @@ const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {WebSocketServer} = require('ws');
-const hub = require('./hub')(randomUUID);
-const files = new Map(['index.html','room.html','room.js','room.css'].map(name=>[
+const {dirname}=require('node:path');
+const {AccessToken,RoomServiceClient}=require('livekit-server-sdk');
+const {LIVEKIT_URL:url,LIVEKIT_API_KEY:key,LIVEKIT_API_SECRET:secret}=process.env;
+if(!url || !key || !secret || !/^wss?:\/\//.test(url))
+  throw Error('Set LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET');
+const admin=new RoomServiceClient(url.replace(/^ws/,'http'),key,secret);
+async function admit(socket,channel,id){
+  try{
+    const token=new AccessToken(key,secret,{identity:id,ttl:'2m'});
+    token.addGrant({roomJoin:true,room:channel,canPublish:true,canSubscribe:true,canPublishData:false});
+    const jwt=await token.toJwt();
+    if(socket.readyState===1)socket.send(JSON.stringify({type:'welcome',id,url,jwt}));
+  }catch{socket.close(1011)}
+}
+const hub=require('./hub')(randomUUID,admit,(channel,id)=>{
+  admin.removeParticipant(channel,id).catch(()=>console.warn('Check LiveKit participant cleanup'));
+});
+const files = new Map(['index.html','room.html','room.js','room.css','subscriptions.js'].map(name=>[
   '/'+name,readFileSync(join(__dirname,name))
 ]));
+files.set('/livekit.js',readFileSync(join(dirname(require.resolve('livekit-client')),'livekit-client.umd.js')));
 const server = createServer((req,res)=>{
   const path = req.url === '/' ? '/index.html' : req.url;
   if(!files.has(path)) return res.writeHead(404).end();

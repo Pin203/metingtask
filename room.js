@@ -29,78 +29,102 @@ function tile(stream,name,self=false){
   return fig;
 }
 const track=kind=>kind==='video'&&display?display:local.getTracks().find(t=>t.kind===kind);
+const {Room,RoomEvent:E,Track}=LivekitClient;
+const call=new Room({dynacast:true});
+let page=0, pending, connected=false, mix, inputs=new Map();
+const pageSize=8;
+function ready(){
+  return connected && room.members.every(m=>m.id===me ||
+    (call.remoteParticipants.has(m.id) && (!m.mic || peers.get(m.id)?.stream.getAudioTracks().length)));
+}
 function controls(){
-  const ready=[...peers.values()].every(p=>p.pc.connectionState==='connected');
-  $('record').disabled=!room.recording && (!ready || !room.members.every(m=>m.consent));
+  const ok=ready();
+  $('record').disabled=!room.recording && (!ok || !room.members.every(m=>m.consent));
   $('record').textContent=room.recording?'Dừng ghi':'Ghi âm nhóm';
-  $('status').textContent=ready?'Đã kết nối':'Đang kết nối thành viên…';
+  $('status').textContent=ok?'Đã kết nối · LiveKit':'Đang kết nối thành viên…';
   $('indicator').textContent=room.recording?'● Đang ghi âm':'';
 }
-async function addPeer(member){
-  const pc=new RTCPeerConnection({iceServers:[]});
-  const stream=new MediaStream();
-  const p={pc,stream,fig:tile(stream,member.name),ice:[]};
-  peers.set(member.id,p);
-  pc.ontrack=e=>stream.addTrack(e.track);
-  pc.onicecandidate=e=>{
-    if(e.candidate) send('signal',{to:member.id,data:{candidate:e.candidate}});
-  };
-  pc.onconnectionstatechange=()=>{
-    if(ended || !peers.has(member.id))return;
-    controls();
-    if(['failed','disconnected'].includes(pc.connectionState)){
-      $('status').textContent='Mất kết nối với '+member.name+'. Hãy vào lại phòng.';
-      if(room.recording)send('consent',{value:false});
-    }
-  };
-  if(me<member.id){
-    for(const kind of ['audio','video'])
-      pc.addTransceiver(track(kind)||kind,{direction:'sendrecv',streams:[local]});
-    await pc.setLocalDescription(await pc.createOffer());
-    send('signal',{to:member.id,data:{description:pc.localDescription}});
+function routeAudio(id,stream){
+  const t=stream.getAudioTracks()[0];
+  const old=inputs.get(id);
+  if(!mix || old?.track===t)return;
+  old?.node.disconnect();
+  inputs.delete(id);
+  if(t){
+    const node=audio.createMediaStreamSource(new MediaStream([t]));
+    node.connect(mix);
+    inputs.set(id,{track:t,node});
   }
 }
-async function signal({from,data}){
-  const p=peers.get(from);
-  if(!p || !data)return;
-  const {pc,ice}=p;
-  if(data.candidate){
-    if(!pc.remoteDescription)ice.push(data.candidate);
-    else await pc.addIceCandidate(data.candidate);
-    return;
+function refresh(){
+  if(!room || ended)return;
+  const pages=Math.max(1,Math.ceil(peers.size/pageSize));
+  page=Math.max(0,Math.min(page,pages-1));
+  $('page').textContent=(page+1)+' / '+pages;
+  $('prev').disabled=page===0;
+  $('next').disabled=page===pages-1;
+  let i=0;
+  for(const [id,p] of peers){
+    const visible=Math.floor(i++/pageSize)===page;
+    p.fig.hidden=!visible;
+    const remote=call.remoteParticipants.get(id);
+    const pubs=Array.from(remote?.trackPublications.values()||[]);
+    const selected=subscriptions(pubs,visible);
+    for(const t of p.stream.getTracks())if(!selected.includes(t))p.stream.removeTrack(t);
+    for(const t of selected)if(!p.stream.getTrackById(t.id))p.stream.addTrack(t);
+    routeAudio(id,p.stream);
   }
-  if(!data.description || pc.remoteDescription)return;
-  await pc.setRemoteDescription(data.description);
-  if(data.description.type==='offer'){
-    for(const t of pc.getTransceivers()){
-      t.direction='sendrecv';
-      await t.sender.replaceTrack(track(t.receiver.track.kind)||null);
-    }
-    await pc.setLocalDescription(await pc.createAnswer());
-    send('signal',{to:from,data:{description:pc.localDescription}});
+  controls();
+}
+$('prev').onclick=()=>{page--;refresh()};
+$('next').onclick=()=>{page++;refresh()};
+$('sound').onclick=async()=>{
+  await call.startAudio();
+  for(const v of document.querySelectorAll('video'))v.play().catch(()=>{});
+};
+for(const event of [E.ParticipantConnected,E.ParticipantDisconnected,E.TrackPublished,
+  E.TrackUnpublished,E.TrackSubscribed,E.TrackUnsubscribed]){
+  call.on(event,()=>queueMicrotask(refresh));
+}
+call.on(E.Disconnected,()=>leave('Đã mất kết nối LiveKit.'));
+call.on(E.Reconnecting,()=>{
+  connected=false;
+  stop();
+  send('consent',{value:false});
+  refresh();
+});
+call.on(E.Reconnected,()=>{connected=true;refresh()});
+async function connect(m){
+  me=m.id;
+  await call.connect(m.url,m.jwt,{autoSubscribe:false});
+  if(ended)return call.disconnect();
+  for(const t of local.getTracks()){
+    await call.localParticipant.publishTrack(t,{
+      source:t.kind==='audio'?Track.Source.Microphone:Track.Source.Camera,
+      simulcast:true
+    });
   }
-  for(const candidate of ice)await pc.addIceCandidate(candidate);
+  connected=true;
+  if(pending)await receive(pending);
 }
 function stop(){
   if(recorder?.state==='recording') recorder.stop();
   recorder=null;
+  for(const {node} of inputs.values())node.disconnect();
+  inputs.clear();
+  mix=null;
 }
 function start(){
-  const mix=audio.createMediaStreamDestination();
-  const inputs=[];
-  for(const stream of [local,...Array.from(peers.values(),p=>p.stream)]){
-    if(!stream.getAudioTracks().length)continue;
-    const input=audio.createMediaStreamSource(stream);
-    input.connect(mix);
-    inputs.push(input);
-  }
-  if(!inputs.length)throw Error('Không có micro');
+  mix=audio.createMediaStreamDestination();
+  routeAudio(me,local);
+  for(const [id,p] of peers)routeAudio(id,p.stream);
+  if(!inputs.size)throw Error('Không có micro');
+  const destination=mix;
   const r=new MediaRecorder(mix.stream), parts=[];
   r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
   r.onerror=()=>send('record',{value:false});
   r.onstop=()=>{
-    inputs.forEach(node=>node.disconnect());
-    mix.stream.getTracks().forEach(t=>t.stop());
+    destination.stream.getTracks().forEach(t=>t.stop());
     if(!parts.length)return line('downloads','Không thu được dữ liệu.');
     const blob=new Blob(parts,{type:r.mimeType});
     const a=line('downloads','Tải bản ghi ('+blob.size+' bytes)','a');
@@ -115,8 +139,7 @@ function start(){
 }
 async function receive(m){
   if(ended)return;
-  if(m.type==='welcome'){me=m.id;return}
-  if(m.type==='signal')return signal(m);
+  if(m.type==='welcome')return connect(m);
   if(m.type==='chat'){
     const msg=m.name+': '+m.text;
     chat.push(msg);
@@ -124,29 +147,38 @@ async function receive(m){
     return;
   }
   if(m.type!=='room')return;
+  if(!me){pending=m;return}
   room=m;
   if(!m.recording)stop();
   $('lobby').hidden=true;
   $('meeting').hidden=$('notes').hidden=false;
-  $('size').textContent=m.members.length+'/6';
+  $('size').textContent=m.members.length+'/50';
   $('people').replaceChildren();
   for(const [id,p] of peers){
     if(!m.members.some(x=>x.id===id)){
-      peers.delete(id);p.pc.close();p.fig.remove();
+      peers.delete(id);p.fig.remove();
     }
   }
   for(const member of m.members){
     names.add(member.name);
-    line('people',member.name+(member.id===m.host?' · Chủ phòng':'')+
+    line('people',member.name+(member.hand?' ✋':'')+(member.id===m.host?' · Chủ phòng':'')+
       (member.mic?'':' · Tắt mic')+(member.cam?'':' · Tắt hình')+(member.consent?' · Đồng ý ghi':''));
-    if(member.id===me)$('consent').checked=member.consent;
-    else if(!peers.has(member.id))await addPeer(member);
+    if(member.id===me){
+      $('consent').checked=member.consent;
+      $('hand').setAttribute('aria-pressed',String(!!member.hand));
+      $('hand').textContent=member.hand?'Hạ tay':'Giơ tay';
+    }
+    else if(!peers.has(member.id)){
+      const stream=new MediaStream();
+      peers.set(member.id,{stream,fig:tile(stream,member.name)});
+    }
   }
   $('approval').textContent=m.members.filter(x=>x.consent).length+'/'+m.members.length+' đồng ý';
   $('record').hidden=m.host!==me;
-  controls();
+  refresh();
   if(m.host===me && m.recording && !recorder){
-    try{start()}catch{
+    try{if(!ready())throw Error();start()}catch{
+      stop();
       send('record',{value:false});
       $('noteStatus').textContent='Không ghi được. Kiểm tra micro và trình duyệt.';
     }
@@ -159,7 +191,7 @@ function leave(reason){
   audio?.close();
   display?.stop();
   local?.getTracks().forEach(t=>t.stop());
-  for(const p of peers.values())p.pc.close();
+  call.disconnect();
   ws?.close();
   $('meeting').hidden=true;
   $('indicator').textContent='';
@@ -203,15 +235,18 @@ for(const [id,kind] of [['mic','audio'],['cam','video']]){
   };
 }
 async function share(next){
-  display?.stop();
+  if(display){
+    await call.localParticipant.unpublishTrack(display);
+    display.stop();
+  }
   display=next;
-  const video=track('video');
+  if(next && local.getVideoTracks()[0])local.getVideoTracks()[0].enabled=false;
   $('tiles').querySelector('video').srcObject=next?new MediaStream([next]):local;
   $('screen').textContent=next?'Dừng chia sẻ':'Chia sẻ màn hình';
   send('media',media());
-  for(const {pc} of peers.values()){
-    const tx=pc.getTransceivers().find(t=>t.receiver.track.kind==='video');
-    if(tx)await tx.sender.replaceTrack(video||null);
+  if(next){
+    try{await call.localParticipant.publishTrack(next,{source:Track.Source.ScreenShare})}
+    catch(e){next.stop();display=null;await share(null);throw e}
   }
 }
 $('screen').onclick=async()=>{
@@ -224,6 +259,7 @@ $('screen').onclick=async()=>{
     await share(next);
   }catch{$('status').textContent='Chưa chia sẻ được màn hình.'}
 };
+$('hand').onclick=()=>send('hand',{value:$('hand').getAttribute('aria-pressed')!=='true'});
 $('consent').onchange=e=>send('consent',{value:e.target.checked});
 $('record').onclick=async()=>{
   if(room.recording){send('record',{value:false});return}
