@@ -37,12 +37,14 @@ async function run(){
     await a.check('#consent');
     assert(await a.isDisabled('#record'));
     await b.check('#consent');
+    await a.check('#split');
     await a.click('#record');
     await b.waitForSelector('#indicator:not(:empty)');
     await b.waitForTimeout(2000);
     await b.uncheck('#consent');
     const download=a.waitForEvent('download');
-    await a.click('#downloads a');
+    await a.waitForFunction(()=>document.querySelectorAll('#downloads a').length===3);
+    await a.locator('#downloads a').first().click();
     assert((await fs.stat(await (await download).path())).size>0);
     await a.click('#append');
     const opened=a.context().waitForEvent('page');

@@ -2,7 +2,7 @@
 <html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Phòng họp · metingtask</title><link rel="stylesheet" href="room.css">
-<script src="livekit.js" defer></script><script src="subscriptions.js" defer></script><script src="room.js" defer></script></head><body>
+<script src="livekit.js" defer></script><script src="subscriptions.js" defer></script><script src="voice.js" defer></script><script src="room.js" defer></script></head><body>
 <header><a href="/" target="_blank" rel="noopener">◉ metingtask</a><span id="status" role="status">Chưa kết nối</span></header>
 <main>
 <section id="lobby">
@@ -21,8 +21,8 @@
 <nav class="tools"><button id="mic"></button><button id="cam"></button><button id="screen">Chia sẻ màn hình</button><button id="hand" aria-pressed="false">Giơ tay</button><button id="leave" class="red">Rời phòng</button></nav>
 <section><strong>Ghi âm cuộc họp</strong>
 <p>Chủ phòng có thể lưu tiếng của cả nhóm trên máy khi tất cả đồng ý. Rút đồng ý sẽ dừng ghi. Không thu hình.</p>
-<label><input id="consent" type="checkbox"> Tôi đồng ý cho ghi âm</label>
-<nav><button id="record" hidden>Ghi âm nhóm</button><span id="approval"></span></nav>
+<label><input id="consent" type="checkbox"> Tôi đồng ý cho ghi âm nhóm, thu riêng từng micro và phiên âm cục bộ</label>
+<nav><label id="splitOption" hidden><input type="checkbox" id="split"> Thu riêng từng micro (tốn thêm bộ nhớ)</label><button id="record" hidden>Ghi âm nhóm</button><span id="approval"></span></nav>
 </section></div>
 <aside><h2>Trong phòng</h2><div id="people"></div><h2>Trò chuyện</h2>
 <div id="messages" aria-live="polite"></div><form id="send"><input aria-label="Tin nhắn" id="text" maxlength="1500" placeholder="Nhắn cả nhóm…" required><button>Gửi</button></form></aside></div>

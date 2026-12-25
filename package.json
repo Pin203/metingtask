@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/hub.test.js",
+    "test": "node --test test/hub.test.js test/voice.test.js",
     "test:browser": "node test/browser.js"
   },
   "dependencies": {

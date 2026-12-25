@@ -32,6 +32,12 @@ Dùng một tiến trình Node. Trạng thái phòng nằm trong RAM. Liên kế
 
 LiveKit xử lý media, chưa có mã hóa đầu cuối. Chỉ thử với nhóm tin cậy. Khi tất cả đồng ý, chủ phòng có thể ghi âm trên trình duyệt. Rút đồng ý hay rời phòng sẽ dừng ghi khi ứng dụng nhận sự kiện. Tải file trước khi đóng tab. Thao tác này không ngăn công cụ ghi riêng.
 
-Chọn thêm chat hoặc nhập biên bản rồi mở trang phân việc để tách và duyệt nhiệm vụ. Chưa có phiên âm nhóm tự động hay bản ghi tách từng người.
+Chọn thêm chat hoặc nhập biên bản rồi mở trang phân việc để tách và duyệt nhiệm vụ. Chủ phòng có thể chọn thu riêng từng micro trước khi ghi. Mỗi luồng âm thanh được đặt tên theo tài khoản hiển thị và một phần ID. Một micro có thể thu tiếng nhiều người. Khi kết nối lại có thể có nhiều đoạn. Tính năng này tăng tải CPU và bộ nhớ, nên thử với nhóm nhỏ trước.
+
+### Phiên âm tiếng Việt tùy chọn
+
+Trên chính máy dùng trình duyệt của chủ phòng, chạy whisper.cpp với mô hình đa ngôn ngữ đã tải sẵn, ví dụ `whisper-server -m /path/ggml-small.bin --host 127.0.0.1 --port 8080 -l vi`. Chỉ dùng dịch vụ cục bộ tin cậy, có hỗ trợ CORS cho trang họp. Trình duyệt có thể yêu cầu quyền mạng cục bộ hoặc chặn truy cập.
+
+Sau khi dừng ghi, chọn một bản thu tối đa 16 MB và xác nhận phiên âm. Trình duyệt giải mã toàn bộ bản thu trong RAM rồi gửi WAV 16 kHz mono đến /inference trên máy này. Ưu tiên đoạn ngắn. Nếu thiếu bộ nhớ hoặc bị chặn, tải file và chép lời ngoại tuyến. Duyệt lời thoại trước khi thêm vào biên bản. Người nói và người được giao việc có thể khác nhau.
 
 Để chạy nhiều máy cần HTTPS, reverse proxy WebSocket /signal, PUBLIC_ORIGIN đúng origin HTTPS, LIVEKIT_URL dạng wss truy cập được từ cả trình duyệt và Node, khóa riêng trên server và cấu hình cổng media, TURN theo mạng. Không đưa API secret vào trình duyệt hoặc Git.

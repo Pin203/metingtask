@@ -21,7 +21,7 @@ async function admit(socket,channel,id){
 const hub=require('./hub')(randomUUID,admit,(channel,id)=>{
   admin.removeParticipant(channel,id).catch(()=>console.warn('Check LiveKit participant cleanup'));
 });
-const files = new Map(['index.html','room.html','room.js','room.css','subscriptions.js'].map(name=>[
+const files = new Map(['index.html','room.html','room.js','room.css','subscriptions.js','voice.js'].map(name=>[
   '/'+name,readFileSync(join(__dirname,name))
 ]));
 files.set('/livekit.js',readFileSync(join(dirname(require.resolve('livekit-client')),'livekit-client.umd.js')));

@@ -44,10 +44,85 @@ function controls(){
   $('status').textContent=ok?'Đã kết nối · LiveKit':'Đang kết nối thành viên…';
   $('indicator').textContent=room.recording?'● Đang ghi âm':'';
 }
+const stems=new Map();
+let separate=false, busy=false, began=0;
+function endStem(id){
+  const r=stems.get(id);
+  stems.delete(id);
+  if(r?.state==='recording')r.stop();
+}
+function recordStem(id,t){
+  endStem(id);
+  if(!separate || !t || !mix)return;
+  const person=room.members.find(m=>m.id===id);
+  if(!person)return;
+  const label=person.name+' · '+id.slice(0,6);
+  const offset=Math.floor((Date.now()-began)/1000);
+  const chunks=[];
+  try{
+    const r=new MediaRecorder(new MediaStream([t]));
+    r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    r.onerror=()=>line('downloads','Lỗi thu riêng '+label);
+    r.onstop=()=>{
+      if(chunks.length)offerRecording(new Blob(chunks,{type:r.mimeType}),label,offset);
+    };
+    r.start(1000);
+    stems.set(id,r);
+  }catch{line('downloads','Không thể thu riêng '+label)}
+}
+function offerRecording(blob,label='',offset=0){
+  const box=line('downloads','','section');
+  const title=document.createElement('strong');
+  title.textContent=label?label+' · từ giây '+offset:'Bản ghi nhóm';
+  const player=document.createElement('audio');
+  const link=document.createElement('a');
+  link.href=player.src=URL.createObjectURL(blob);
+  link.download='meeting-'+Date.now()+'-'+crypto.randomUUID().slice(0,6)+
+    (blob.type.includes('mp4')?'.m4a':blob.type.includes('ogg')?'.ogg':'.webm');
+  link.textContent='Tải bản ghi ('+Math.ceil(blob.size/1024)+' KB)';
+  player.controls=true;
+  player.preload='metadata';
+  const button=document.createElement('button');
+  button.textContent='Phiên âm bằng Whisper trên máy này';
+  const feedback=document.createElement('p');
+  feedback.setAttribute('role','status');
+  box.append(title,player,link,document.createElement('br'),button,feedback);
+  button.onclick=async()=>{
+    if(busy){feedback.textContent='Hãy chờ bản đang xử lý.';return}
+    if(blob.size>16000000){
+      feedback.textContent='Bản ghi lớn hơn 16 MB. Tải xuống để xử lý ngoại tuyến.';
+      return;
+    }
+    if(!confirm('Chuyển bản ghi này sang dịch vụ Whisper bạn chạy tại 127.0.0.1:8080 trên máy này?'))return;
+    busy=button.disabled=true;
+    feedback.textContent='Đang chép lời…';
+    try{
+      const text=await transcribe(blob);
+      const draft=document.createElement('textarea');
+      draft.rows=4;
+      draft.value=text;
+      draft.setAttribute('aria-label','Duyệt lời thoại '+label);
+      const add=document.createElement('button');
+      add.textContent='Thêm lời đã duyệt vào biên bản';
+      add.onclick=()=>{
+        if(!draft.value.trim())return;
+        $('memo').value=[$('memo').value,draft.value.trim()].filter(Boolean).join('\n');
+        add.disabled=draft.disabled=true;
+        feedback.textContent='Đã thêm vào biên bản.';
+      };
+      feedback.textContent='Kiểm tra tên người nhận việc và hạn. Người nói có thể giao việc cho người khác.';
+      box.append(draft,add);
+    }catch{
+      button.disabled=false;
+      feedback.textContent='Chưa chép được lời. Kiểm tra whisper-server, quyền mạng cục bộ, định dạng và âm thanh.';
+    }finally{busy=false}
+  };
+}
 function routeAudio(id,stream){
   const t=stream.getAudioTracks()[0];
   const old=inputs.get(id);
   if(!mix || old?.track===t)return;
+  recordStem(id,t);
   old?.node.disconnect();
   inputs.delete(id);
   if(t){
@@ -108,6 +183,8 @@ async function connect(m){
   if(pending)await receive(pending);
 }
 function stop(){
+  separate=false;
+  for(const id of stems.keys())endStem(id);
   if(recorder?.state==='recording') recorder.stop();
   recorder=null;
   for(const {node} of inputs.values())node.disconnect();
@@ -115,6 +192,8 @@ function stop(){
   mix=null;
 }
 function start(){
+  began=Date.now();
+  separate=$('split').checked;
   mix=audio.createMediaStreamDestination();
   routeAudio(me,local);
   for(const [id,p] of peers)routeAudio(id,p.stream);
@@ -127,12 +206,7 @@ function start(){
     destination.stream.getTracks().forEach(t=>t.stop());
     if(!parts.length)return line('downloads','Không thu được dữ liệu.');
     const blob=new Blob(parts,{type:r.mimeType});
-    const a=line('downloads','Tải bản ghi ('+blob.size+' bytes)','a');
-    a.href=URL.createObjectURL(blob);
-    a.download='meeting-'+Date.now()+(r.mimeType.includes('mp4')?'.m4a':r.mimeType.includes('ogg')?'.ogg':'.webm');
-    const player=line('downloads','','audio');
-    player.controls=true;
-    player.src=a.href;
+    offerRecording(blob);
   };
   r.start(500);
   recorder=r;
@@ -174,7 +248,8 @@ async function receive(m){
     }
   }
   $('approval').textContent=m.members.filter(x=>x.consent).length+'/'+m.members.length+' đồng ý';
-  $('record').hidden=m.host!==me;
+  $('splitOption').hidden=$('record').hidden=m.host!==me;
+  $('split').disabled=m.recording;
   refresh();
   if(m.host===me && m.recording && !recorder){
     try{if(!ready())throw Error();start()}catch{

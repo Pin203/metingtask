@@ -22,3 +22,4 @@ nav{margin:14px 0}.tools{justify-content:center}
 #people{margin-bottom:20px}#messages{overflow:auto;max-height:35vh}#messages p{background:#263e42;padding:10px;border-radius:10px}
 #send input{flex:1;min-width:120px;margin:0}#notes{margin-top:18px}audio{width:100%}
 @media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}section,aside{padding:15px}#lobby{margin-top:12px}}
+#downloads{display:grid;gap:12px}#downloads section{background:#102224}#downloads button,#downloads audio{margin:10px 0}
