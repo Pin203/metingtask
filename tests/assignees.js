@@ -1,0 +1,37 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {fork}=require('node:child_process');
+const {once}=require('node:events');
+async function run(){
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const server=fork(require.resolve('../backend/dist/main'),[],{silent:true,env:{...process.env,
+    PORT:'0',HOST:'127.0.0.1',LIVEKIT_URL:'ws://127.0.0.1:7880',LIVEKIT_API_KEY:'test',LIVEKIT_API_SECRET:'test'}});
+  server.stderr.pipe(process.stderr);
+  try{
+    const page=await browser.newPage();
+    const [message]=await once(server.stdout,'data',{signal:AbortSignal.timeout(10000)});
+    await page.goto('http://127.0.0.1:'+String(message).trim().split(' ').pop());
+    await page.waitForSelector('body[data-tasks=ready]');
+    await page.locator('details').first().locator('summary').click();
+    await page.click('#unit');
+    await page.waitForFunction(()=>document.querySelector('#checks').textContent.includes('kiểm tra đạt'));
+    await page.fill('#names','Lan, Minh');
+    await page.fill('#source','Lam sẽ gửi báo cáo vào thứ 2, mình sẽ kiểm tra phần mềm vào thứ 3.');
+    await page.click('#rules');
+    const cards=page.locator('#list article');
+    assert.equal(await cards.count(),2);
+    const row=i=>cards.nth(i).locator('input').evaluateAll(inputs=>inputs.slice(0,3).map(i=>i.value));
+    assert.deepEqual(await row(0),['gửi báo cáo','','vào thứ 2']);
+    assert.deepEqual(await row(1),['kiểm tra phần mềm','','vào thứ 3']);
+    await page.getByRole('button',{name:'Chọn Minh',exact:true}).click();
+    assert.equal((await row(1))[1],'Minh');
+    assert.equal(await cards.nth(1).locator('[type=checkbox]').isChecked(),false);
+    page.once('dialog',dialog=>dialog.accept());
+    await page.fill('#source','Lan sẽ gửi báo cáo vào thứ 2, Minh sẽ kiểm tra phần mềm vào thứ 3.');
+    await page.click('#rules');
+    assert.deepEqual(await row(0),['gửi báo cáo','Lan','vào thứ 2']);
+    assert.deepEqual(await row(1),['kiểm tra phần mềm','Minh','vào thứ 3']);
+    console.log('Passed assignee review');
+  }finally{server.kill();await browser.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1});

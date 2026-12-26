@@ -1,0 +1,45 @@
+'use client';
+import {useEffect, useRef, useState} from 'react';
+import Lobby from '../../Lobby';
+import '../../../room.css';
+
+function Entrance(){
+  const [meeting,setMeeting]=useState<ReturnType<typeof import('../../meeting').setupMeeting>>();
+  const started=useRef(false);
+  useEffect(()=>{
+    if(started.current)return;
+    started.current=true;
+    import('../../meeting').then(({setupMeeting})=>setMeeting(setupMeeting()))
+      .catch(()=>{document.getElementById('status')!.textContent='Không tải được phòng họp. Hãy tải lại trang.'});
+  },[]);
+  return meeting ? <Lobby meeting={meeting}/> : <p>Đang mở phòng…</p>;
+}
+
+export default function RoomPage(){
+  return <>
+
+<header><a href="/" target="_blank" rel="noopener">◉ metingtask</a><span id="status" role="status">Chưa kết nối</span></header>
+<main>
+<section id="lobby"><Entrance /></section>
+<div id="meeting" hidden>
+<nav><button id="copy">Sao chép liên kết</button><span id="size"></span><span id="indicator" role="status"></span></nav>
+<div className="layout"><div>
+<nav><button id="prev">← Trước</button><span id="page"></span><button id="next">Sau →</button><button id="sound">Bật tiếng phòng</button></nav><div id="tiles"></div>
+<nav className="tools"><button id="mic"></button><button id="cam"></button><button id="screen">Chia sẻ màn hình</button><button id="hand" aria-pressed="false">Giơ tay</button><button id="leave" className="red">Rời phòng</button></nav>
+<section><strong>Ghi âm cuộc họp</strong>
+<p>Chủ phòng có thể lưu tiếng của cả nhóm trên máy khi tất cả đồng ý. Rút đồng ý sẽ dừng ghi. Không thu hình.</p>
+<label><input id="consent" type="checkbox" /> Tôi đồng ý cho ghi âm nhóm, thu riêng từng micro và phiên âm cục bộ</label>
+<nav><label id="splitOption" hidden><input type="checkbox" id="split" /> Thu riêng từng micro (tốn thêm bộ nhớ)</label><button id="record" hidden>Ghi âm nhóm</button><span id="approval"></span></nav>
+</section></div>
+<aside><h2>Trong phòng</h2><div id="people"></div><h2>Trò chuyện</h2>
+<div id="messages" aria-live="polite"></div><form id="send"><input aria-label="Tin nhắn" id="text" maxLength={1500} placeholder="Nhắn cả nhóm…" required /><button>Gửi</button></form></aside></div>
+</div>
+<section id="notes" hidden>
+<h2>Biên bản của bạn</h2>
+<div id="downloads"></div>
+<p>Nghe lại bản ghi và nhập nội dung. Tin nhắn chỉ được thêm khi bạn chọn. Không tự gửi dữ liệu đến AI.</p>
+<textarea id="memo" rows={5} aria-label="Biên bản" placeholder="Lan sẽ gửi báo cáo trước thứ Sáu."></textarea>
+<nav><button id="append">Thêm tin nhắn mới</button><button id="tasks" className="green">Mở trang phân việc ↗</button></nav>
+<p id="noteStatus" role="status"></p>
+</section></main>  </>;
+}
