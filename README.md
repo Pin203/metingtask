@@ -45,3 +45,6 @@ Sau khi dừng ghi, chọn một bản thu tối đa 16 MB và xác nhận phiê
 ## Đọc mã nguồn
 
 Xem [sơ đồ luồng xử lý](docs/ARCHITECTURE.md). Giao diện ở `frontend/`, máy chủ ở `backend/`, bài thử ở `tests/`. Chạy các lệnh npm từ thư mục gốc.
+
+## Phát triển màn hình vào phòng
+Chạy `npm ci` ở gốc dự án. Sửa `frontend/src/Lobby.tsx` và khởi động lại bằng `npm start`. Lệnh này tự kiểm tra TypeScript rồi đóng gói React và Tailwind bằng Vite trước khi mở máy chủ. Nếu chỉ muốn kiểm tra giao diện có biên dịch được, chạy `npm run build` mà không cần LiveKit. Phần phòng họp và trang phân việc hiện vẫn dùng JavaScript.

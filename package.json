@@ -5,14 +5,25 @@
     "start": "node backend/server.js",
     "test": "node --test tests/hub.test.js tests/voice.test.js",
     "test:assignees": "node tests/assignees.js",
-    "test:browser": "node tests/browser.js"
+    "test:browser": "node tests/browser.js",
+    "build": "tsc -p frontend && vite build --config frontend/vite.config.mjs",
+    "prestart": "npm run build",
+    "pretest:browser": "npm run build"
   },
   "dependencies": {
-    "ws": "^8.18.3",
     "livekit-client": "^2.15.0",
-    "livekit-server-sdk": "^2.13.0"
+    "livekit-server-sdk": "^2.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.18.3"
   },
   "devDependencies": {
-    "playwright": "^1.56.1"
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.56.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
   }
 }

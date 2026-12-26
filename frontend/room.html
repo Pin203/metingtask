@@ -2,18 +2,10 @@
 <html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Phòng họp · metingtask</title><link rel="stylesheet" href="room.css">
-<script src="livekit.js" defer></script><script src="subscriptions.js" defer></script><script src="voice.js" defer></script><script src="room.js" defer></script></head><body>
+<script src="livekit.js" defer></script><script src="subscriptions.js" defer></script><script src="voice.js" defer></script><script src="room.js" defer></script><link rel="stylesheet" href="lobby.css"><script type="module" src="lobby.js"></script></head><body>
 <header><a href="/" target="_blank" rel="noopener">◉ metingtask</a><span id="status" role="status">Chưa kết nối</span></header>
 <main>
-<section id="lobby">
-<small>PHÒNG HỌP VIDEO</small>
-<h1 id="heading">Gặp nhau, chốt việc.</h1>
-<p>Phòng riêng bằng liên kết cho tối đa 50 người. Chỉ chia sẻ liên kết với người được mời.</p>
-<form id="join"><label>Tên hiển thị<input id="name" maxlength="48" required placeholder="Tên của bạn" autocomplete="name"></label>
-<p><label><input type="checkbox" id="wantMic" checked> Micro</label>　<label><input type="checkbox" id="wantCam" checked> Camera</label></p>
-<button class="green" id="enter">Tạo phòng</button></form>
-<p id="hint" role="alert">Bạn có thể bỏ chọn cả hai để chỉ nghe và xem.</p>
-</section>
+<section id="lobby"></section>
 <div id="meeting" hidden>
 <nav><button id="copy">Sao chép liên kết</button><span id="size"></span><span id="indicator" role="status"></span></nav>
 <div class="layout"><div>

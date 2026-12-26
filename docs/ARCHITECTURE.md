@@ -16,3 +16,13 @@ Hiện trạng thái phòng nằm trong RAM của một tiến trình Node. Kh�
 
 ## Cách kiểm tra
 Từ thư mục gốc, dùng npm test để kiểm tra quy tắc phòng, chọn luồng và âm thanh. Dùng npm run test:assignees để thử phân công trong trình duyệt. Dùng npm run test:browser với LiveKit theo README để kiểm tra hai thành viên.
+
+## Màn hình vào phòng dùng React
+
+Mở `frontend/src/Lobby.tsx` trước. React giữ tên và hai lựa chọn thiết bị trong bộ nhớ của trang. Khi tên trống, nút gửi bị khóa. Bỏ chọn cả hai thiết bị cho phép tham gia ở chế độ chỉ nghe và xem.
+
+Khi bấm nút, React gọi `window.meeting.join` trong `frontend/room.js`. Kiểu `JoinOptions` giúp TypeScript kiểm tra phía gọi có truyền tên và hai giá trị bật tắt hay không. Phần JavaScript nhận dữ liệu vẫn cần kiểm thử. Cách nối này giữ nguyên cuộc gọi LiveKit trong khi chuyển giao diện từng phần.
+
+Tailwind chỉ tạo kiểu cho sảnh từ `frontend/src/lobby.css`. Các màn hình cũ tiếp tục dùng CSS hiện có. Vite đóng gói sảnh thành hai tệp trong `frontend/dist/`. Máy chủ Node chỉ phục vụ hai tệp đã đóng gói này cùng danh sách tệp công khai cũ. Thư mục dist có thể tạo lại bằng npm run build nên không lưu vào Git.
+
+Khi giải thích dự án, hãy phân biệt lựa chọn bật micro trên giao diện với lúc trình duyệt thật sự xin quyền. Bài thử trong `tests/browser.js` đếm số lần gọi getUserMedia để kiểm tra điều này.

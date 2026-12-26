@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const peers=new Map(), names=new Set(), chat=[];
 let local, ws, me, room, display, audio, recorder, ended=false;
 const key=location.hash.slice(1)||crypto.randomUUID();
-if(location.hash) $('enter').textContent='Tham gia';
+const invited=!!location.hash;
 location.hash=key;
 function send(type,data={}){
   if(ws?.readyState===1) ws.send(JSON.stringify({type,...data}));
@@ -271,7 +271,7 @@ function leave(reason){
   ws?.close();
   $('meeting').hidden=true;
   $('indicator').textContent='';
-  $('status').textContent=$('hint').textContent=reason+' Tải lại để tham gia lại.';
+  $('status').textContent=reason+' Tải lại để tham gia lại.';
 }
 function media(){
   const mic=!!track('audio')?.enabled, cam=!!track('video')?.enabled;
@@ -281,13 +281,9 @@ function media(){
   $('cam').disabled=!track('video');
   return {mic,cam};
 }
-$('join').onsubmit=async e=>{
-  e.preventDefault();
-  const name=$('name').value.trim();
-  if(!name)return;
-  $('enter').disabled=true;
+async function joinRoom({name,audio,video}){
+  if(ended)throw Error('Disconnected');
   try{
-    const video=$('wantCam').checked, audio=$('wantMic').checked;
     local=video||audio?await navigator.mediaDevices.getUserMedia({video,audio}):new MediaStream();
     tile(local,name+' · Bạn',true);
     ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/signal');
@@ -299,10 +295,10 @@ $('join').onsubmit=async e=>{
     ws.onclose=e=>leave(e.code===4001?'Phòng đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
   }catch{
     local?.getTracks().forEach(t=>t.stop());
-    $('hint').textContent='Không mở được thiết bị. Kiểm tra quyền hoặc bỏ chọn micro và camera.';
-    $('enter').disabled=false;
+    throw Error('Unable to join');
   }
-};
+}
+window.meeting={invited,join:joinRoom};
 for(const [id,kind] of [['mic','audio'],['cam','video']]){
   $(id).onclick=()=>{
     const t=track(kind);

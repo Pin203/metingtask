@@ -17,10 +17,29 @@ async function run(){
     async function enter(url,name){
       const ctx=await browser.newContext({permissions:['camera','microphone']});
       const page=await ctx.newPage();
+      await page.addInitScript(()=>{
+        const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        window.deviceRequests=0;
+        navigator.mediaDevices.getUserMedia=options=>{
+          window.deviceRequests++;
+          return get(options);
+        };
+      });
       await page.goto(url);
+      await page.waitForSelector('#enter');
+      assert.equal(await page.textContent('#enter'),url.includes('#')?'Tham gia':'Tạo phòng');
+      await page.fill('#name','   ');
+      assert(await page.isDisabled('#enter'));
+      await page.uncheck('#wantCam');
+      await page.uncheck('#wantMic');
+      await page.getByText('Bạn sẽ chỉ nghe và xem.').waitFor();
+      await page.check('#wantCam');
+      await page.check('#wantMic');
+      assert.equal(await page.evaluate(()=>window.deviceRequests),0);
       await page.fill('#name',name);
       await page.click('#enter');
       await page.waitForSelector('#meeting');
+      assert.equal(await page.evaluate(()=>window.deviceRequests),1);
       return page;
     }
     const a=await enter('http://127.0.0.1:'+port+'/room.html','Lan');
