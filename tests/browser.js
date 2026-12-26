@@ -5,7 +5,7 @@ const fs=require('node:fs/promises');
 async function run(){
   assert(/^ws:\/\/(127\.0\.0\.1|localhost):\d+$/.test(process.env.LIVEKIT_URL),
     'Use a local LiveKit test server only');
-  const server=fork(require.resolve('../backend/server'),[],{silent:true,env:{...process.env,HOST:'127.0.0.1',PORT:'0',PUBLIC_ORIGIN:''}});
+  const server=fork(require.resolve('../backend/dist/main'),[],{silent:true,env:{...process.env,HOST:'127.0.0.1',PORT:'0',PUBLIC_ORIGIN:''}});
   let browser;
   try{
     const port=await new Promise((resolve,reject)=>{
@@ -14,6 +14,12 @@ async function run(){
       server.stdout.once('data',line=>resolve(String(line).trim().split(' ').pop()));
     });
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+    const base='http://127.0.0.1:'+port;
+    assert.deepEqual(await (await fetch(base+'/health')).json(),{status:'ok'});
+    for(const path of ['/package.json','/backend/src/main.ts','/.env']){
+      assert.equal((await fetch(base+path)).status,404);
+    }
+    assert.equal((await fetch(base+'/room.html')).headers.get('x-frame-options'),'DENY');
     async function enter(url,name){
       const ctx=await browser.newContext({permissions:['camera','microphone']});
       const page=await ctx.newPage();

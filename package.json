@@ -2,25 +2,35 @@
   "name": "metingtask",
   "private": true,
   "scripts": {
-    "start": "node backend/server.js",
+    "start": "node backend/dist/main.js",
     "test": "node --test tests/hub.test.js tests/voice.test.js",
     "test:assignees": "node tests/assignees.js",
     "test:browser": "node tests/browser.js",
-    "build": "tsc -p frontend && vite build --config frontend/vite.config.mjs",
+    "build": "npm run build:backend && tsc -p frontend && vite build --config frontend/vite.config.mjs",
     "prestart": "npm run build",
-    "pretest:browser": "npm run build"
+    "pretest:browser": "npm run build",
+    "build:backend": "tsc -p backend",
+    "pretest": "npm run build:backend"
   },
   "dependencies": {
+    "@nestjs/common": "^11.2.15",
+    "@nestjs/core": "^11.2.15",
+    "@nestjs/platform-express": "^11.2.15",
     "livekit-client": "^2.15.0",
     "livekit-server-sdk": "^2.13.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "ws": "^8.18.3"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
     "playwright": "^1.56.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",

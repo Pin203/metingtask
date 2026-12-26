@@ -1,24 +1,46 @@
-'use strict';
-function createHub(uuid, admit, remove) {
-  const rooms = new Map();
-  const send = (peer, data) => peer.socket.send(JSON.stringify(data));
-  const broadcast = (room, data) => {
+import type { WebSocket } from 'ws';
+
+interface Member {
+  id: string;
+  name: string;
+  socket: WebSocket;
+  mic: boolean;
+  cam: boolean;
+  consent: boolean;
+  hand: boolean;
+}
+
+interface Room {
+  members: Map<string, Member>;
+  host: string;
+  channel: string;
+  recording: boolean;
+}
+
+export function createHub(
+  uuid: () => string,
+  admit: (socket: WebSocket, channel: string, id: string) => void,
+  remove: (channel: string, id: string) => void,
+) {
+  const rooms = new Map<string, Room>();
+  const send = (peer: Member, data: object) => peer.socket.send(JSON.stringify(data));
+  const broadcast = (room: Room, data: object) => {
     for (const peer of room.members.values()) send(peer, data);
   };
-  function roster(room) {
+  function roster(room: Room) {
     broadcast(room, {
       type: 'room', host: room.host, recording: room.recording,
       members: Array.from(room.members.values(), ({id,name,mic,cam,consent,hand}) =>
         ({id,name,mic,cam,consent,hand}))
     });
   }
-  function reset(room) {
+  function reset(room: Room) {
     room.recording = false;
     for (const p of room.members.values()) p.consent = false;
   }
-  return socket => {
-    let room, key;
-    const me = {id:uuid(), socket, consent:false, mic:false, cam:false};
+  return (socket: WebSocket) => {
+    let room: Room | null = null, key = '';
+    const me: Member = {name:'', hand:false, id:uuid(), socket, consent:false, mic:false, cam:false};
     function leave() {
       if (!room) return;
       room.members.delete(me.id);
@@ -26,7 +48,7 @@ function createHub(uuid, admit, remove) {
       reset(room);
       if (!room.members.size) rooms.delete(key);
       else {
-        if (room.host === me.id) room.host = room.members.keys().next().value;
+        if (room.host === me.id) room.host = room.members.keys().next().value!;
         roster(room);
       }
       room = null;
@@ -46,7 +68,7 @@ function createHub(uuid, admit, remove) {
             !m.name.trim() || m.name.length > 48) return socket.close(1008);
         key = m.key;
         const current = rooms.get(key);
-        if (current?.recording || current?.members.size >= 50)
+        if (current?.recording || (current?.members.size ?? 0) >= 50)
           return socket.close(4001, 'busy');
         if (!current && rooms.size >= 100) return socket.close(4001, 'busy');
         room = current || {members:new Map(), host:me.id, channel:uuid(), recording:false};
@@ -90,4 +112,3 @@ function createHub(uuid, admit, remove) {
     });
   };
 }
-module.exports = createHub;

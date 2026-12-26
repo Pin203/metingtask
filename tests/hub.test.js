@@ -46,7 +46,7 @@ function checks(createHub){
   check(b.last().members.length===50 && join().code===4001,'capacity');
   return passed;
 }
-test('room policy',()=>checks(require('../backend/hub')));
+test('room policy',()=>checks(require('../backend/dist/hub').createHub));
 
 function checkPages(subscribe){
   const groups=Array.from({length:49},()=>['microphone','camera','screen_share'].map(source=>({

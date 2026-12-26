@@ -48,3 +48,7 @@ Xem [sơ đồ luồng xử lý](docs/ARCHITECTURE.md). Giao diện ở `fronten
 
 ## Phát triển màn hình vào phòng
 Chạy `npm ci` ở gốc dự án. Sửa `frontend/src/Lobby.tsx` và khởi động lại bằng `npm start`. Lệnh này tự kiểm tra TypeScript rồi đóng gói React và Tailwind bằng Vite trước khi mở máy chủ. Nếu chỉ muốn kiểm tra giao diện có biên dịch được, chạy `npm run build` mà không cần LiveKit. Phần phòng họp và trang phân việc hiện vẫn dùng JavaScript.
+
+## Backend NestJS
+
+Mã TypeScript ở `backend/src/`. Chạy `npm run build:backend` để kiểm tra kiểu và biên dịch riêng backend. Dùng `npm start` để biên dịch cả giao diện và chạy máy chủ với cấu hình LiveKit ở trên. `GET /health` chỉ xác nhận tiến trình HTTP đang phản hồi. Kiểm tra kết nối LiveKit bằng `npm run test:browser`.
