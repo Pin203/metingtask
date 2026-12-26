@@ -19,7 +19,11 @@ async function admit(socket,channel,id){
   }catch{socket.close(1011)}
 }
 const hub=require('./hub')(randomUUID,admit,(channel,id)=>{
-  admin.removeParticipant(channel,id).catch(()=>console.warn('Check LiveKit participant cleanup'));
+  admin.removeParticipant(channel,id).catch(e=>{
+    // A graceful SDK disconnect can beat the WebSocket close callback.
+    if(e.status===404 && e.code==='not_found')return;
+    console.warn('LiveKit removeParticipant failed',e.status,e.code);
+  });
 });
 const files = new Map(['index.html','room.html','room.js','room.css','subscriptions.js','voice.js'].map(name=>[
   '/'+name,readFileSync(join(__dirname,name))

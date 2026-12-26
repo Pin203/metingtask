@@ -230,6 +230,7 @@ async function receive(m){
   $('people').replaceChildren();
   for(const [id,p] of peers){
     if(!m.members.some(x=>x.id===id)){
+      line('messages',p.name+' đã rời phòng.');
       peers.delete(id);p.fig.remove();
     }
   }
@@ -244,7 +245,7 @@ async function receive(m){
     }
     else if(!peers.has(member.id)){
       const stream=new MediaStream();
-      peers.set(member.id,{stream,fig:tile(stream,member.name)});
+      peers.set(member.id,{name:member.name,stream,fig:tile(stream,member.name)});
     }
   }
   $('approval').textContent=m.members.filter(x=>x.consent).length+'/'+m.members.length+' đồng ý';

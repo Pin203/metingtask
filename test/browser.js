@@ -67,6 +67,9 @@ async function run(){
     assert.equal(await tasks.inputValue('#names'),'Lan, Minh');
     await a.click('#leave');
     await b.waitForSelector('#record:visible');
+    await b.getByText('Lan đã rời phòng.',{exact:true}).waitFor();
+    await b.click('#append');
+    assert(!(await b.inputValue('#memo')).includes('đã rời phòng'));
     console.log('Passed two-peer call, consent, download, notes, host transfer');
   }finally{server.kill();await browser?.close()}
 }
