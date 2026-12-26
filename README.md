@@ -58,3 +58,9 @@ Chạy `npm ci` ở thư mục gốc, sau đó `npm start` với cấu hình Liv
 ## Backend NestJS
 
 Mã TypeScript ở `backend/src/`. Chạy `npm run build:backend` để kiểm tra kiểu và biên dịch riêng backend. Dùng `npm start` để biên dịch cả giao diện và chạy máy chủ với cấu hình LiveKit ở trên. `GET /health` chỉ xác nhận tiến trình HTTP đang phản hồi. Kiểm tra kết nối LiveKit bằng `npm run test:browser`.
+
+## Tiếp tục dự án trong phiên mới
+
+Đọc [quy tắc](AGENTS.md) và [bàn giao](docs/HANDOFF.md) trước. Khi cần, xem [lộ trình](docs/ROADMAP.md), [quyết định kỹ thuật](docs/DECISIONS.md) hoặc [kiểm thử](docs/TESTING.md).
+
+> Tiếp tục Pin203/metingtask. Đọc AGENTS.md và docs/HANDOFF.md, đối chiếu nhánh hiện tại rồi làm việc ưu tiên đã thống nhất. Giải thích bằng tiếng Việt, chỉ tạo PR, không merge và không truy cập repo khác.
