@@ -19,7 +19,7 @@ function transcriptText(data){
   if(typeof data?.text!=='string'||!data.text.trim())throw Error('Không có lời nói.');
   return data.text.trim().replace(/\s+/g,' ');
 }
-async function transcribe(blob){
+async function transcribe(blob,people=[]){
   const decoder=new OfflineAudioContext(1,1,16000);
   const decoded=await decoder.decodeAudioData(await blob.arrayBuffer());
   const context=new OfflineAudioContext(1,decoded.length,16000);
@@ -31,6 +31,8 @@ async function transcribe(blob){
   const form=new FormData();
   form.append('file',new Blob([wav(mono.getChannelData(0))],{type:'audio/wav'}),'voice.wav');
   form.append('language','vi');
+  const roster=people.map(n=>n.replace(/[\r\n]/g,' ').trim()).filter(Boolean).join(', ').slice(0,300);
+  if(roster)form.append('prompt','Cuộc họp có các thành viên '+roster+'.');
   form.append('response_format','json');
   const response=await fetch('http://127.0.0.1:8080/inference',{
     method:'POST',body:form,credentials:'omit',redirect:'error',

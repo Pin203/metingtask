@@ -93,11 +93,11 @@ function offerRecording(blob,label='',offset=0){
       feedback.textContent='Bản ghi lớn hơn 16 MB. Tải xuống để xử lý ngoại tuyến.';
       return;
     }
-    if(!confirm('Chuyển bản ghi này sang dịch vụ Whisper bạn chạy tại 127.0.0.1:8080 trên máy này?'))return;
+    if(!confirm('Chuyển bản ghi và danh sách tên thành viên sang dịch vụ Whisper bạn chạy tại 127.0.0.1:8080 trên máy này?'))return;
     busy=button.disabled=true;
     feedback.textContent='Đang chép lời…';
     try{
-      const text=await transcribe(blob);
+      const text=await transcribe(blob,[...names]);
       const draft=document.createElement('textarea');
       draft.rows=4;
       draft.value=text;

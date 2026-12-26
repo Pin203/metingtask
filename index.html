@@ -53,25 +53,39 @@ async function openMic(allowed,get,Recorder,finish,fail){
  if(!allowed){fail(Error('Cần sự đồng ý của người tham gia'));return}
  try{return capture(await get(),Recorder,finish,fail)}catch(err){fail(err)}
 }
+const foldName=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d');
+function subject(quote,people){
+ const spoken=quote.match(/^([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3}?)\s+(?=(?:sẽ|phụ trách|cần|nhớ)\s)/iu)?.[1];
+ const exact=people.find(p=>quote.toLowerCase().startsWith(p.toLowerCase()+' '));
+ if(exact && exact.toLowerCase()!=='mình')return {person:exact,prefix:exact};
+ if(!spoken || /^(?:không|đừng|hủy|sẽ|cần|nhớ|phụ trách|gửi|làm|kiểm tra)(?:\s|$)/iu.test(spoken))return {person:'',prefix:''};
+ const key=foldName(spoken);
+ const options=people.filter(p=>{
+  const name=foldName(p);
+  return name===key || name.endsWith(' '+key) ||
+   (key.length>=3 && name.length===key.length && [...key].filter((c,i)=>name[i]!==c).length===1);
+ });
+ return {person:'',prefix:spoken,heard:spoken,options};
+}
 function extract(source,people){
  const rows=[];
- for(const quote of source.split(/[\n;.!?]+/).map(q=>q.trim()).filter(Boolean)){
+ for(const quote of source.split(/[\n;.!?]+|,\s*(?=(?:[\p{L}\p{M}]+\s+){1,4}(?:sẽ|phụ trách|cần|nhớ)\s)/iu).map(q=>q.trim()).filter(Boolean)){
   if(/(?:không cần|hủy việc|đã xong|đừng|không giao)/iu.test(quote))continue;
-  const person=people.find(p=>quote.toLowerCase().startsWith(p.toLowerCase()+' '))||'';
-  let task=quote.slice(person.length).trim();
+  const {person,prefix,heard,options}=subject(quote,people);
+  let task=quote.slice(prefix.length).trim();
   if(!/^(?:sẽ |phụ trách |cần |nhớ |làm |gửi |soạn |kiểm tra |chuẩn bị |hoàn thành |cập nhật |rà soát |chốt |sửa )/iu.test(task))continue;
   const match=task.match(/\s+(trước |vào |hạn |chậm nhất |ngày mai|hôm nay|thứ [^\s]+)(.*)$/iu);
   const due=match?match[0].trim():'';
   if(match)task=task.slice(0,match.index);
   task=task.replace(/^(sẽ|phụ trách|cần|nhớ)\s+/iu,'').trim();
-  if(task)rows.push({person,task,due,quote})
+  if(task)rows.push({person,task,due,quote,heard,options})
  }
  return rows
 }
 function validate(rows,source,people){
  if(!Array.isArray(rows))throw Error('Sai định dạng');
  return rows.filter(r=>r&&typeof r.task==='string'&&r.task.trim()&&typeof r.quote==='string'&&r.quote.trim()&&source.includes(r.quote)).map(r=>({
-  person:people.includes(r.person)&&r.quote.includes(r.person)?r.person:'',
+  person:people.includes(r.person)&&(' '+r.quote.replace(/[^\p{L}\p{M}]+/gu,' ')+' ').includes(' '+r.person+' ')&&!/^mình\s/iu.test(r.quote)?r.person:'',
   task:r.task.trim(),due:typeof r.due==='string'&&r.quote.includes(r.due)?r.due:'',quote:r.quote
  }))
 }
@@ -144,6 +158,16 @@ function show(){
   for(let [key,caption] of [['task','Việc cần làm'],['person','Phụ trách'],['due','Hạn chót']]){
    const label=el('label',caption),input=el('input');input.value=r[key];input.placeholder=key==='person'?'Chưa phân công':key==='due'?'Chưa rõ':'Nhập công việc';
    input.oninput=()=>{r[key]=input.value;if(key==='person'){r.memberId='';card.querySelector('select').value=''}if(key==='due'){r.date='';card.querySelector('[type=date]').value=''}r.ok=false;confirmBox.checked=false;count()};label.append(input);(key==='task'?card:pair).append(label)
+  }
+  if(r.heard && !r.person){
+   const review=el('div');
+   review.append(el('p','Nghe được “'+r.heard+'”. Xác nhận người phụ trách hoặc nhập tên bên dưới.'));
+   for(const name of r.options.filter(n=>names().includes(n))){
+    const pick=el('button','Chọn '+name);
+    pick.onclick=()=>{r.person=name;r.memberId='';r.ok=false;show()};
+    review.append(pick);
+   }
+   card.append(review);
   }
   const del=el('button','Xóa'),ok=el('label',' Duyệt việc này');ok.prepend(confirmBox);
   del.onclick=()=>{rows.splice(i,1);show()};const nav=el('nav');nav.append(ok,del);
