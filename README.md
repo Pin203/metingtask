@@ -8,10 +8,10 @@ Mỗi máy gửi media đến LiveKit. Ứng dụng nhận âm thanh cả phòng
 
 ### Thử trên một máy
 
-Cần Node.js 22 và LiveKit Server cài riêng. Trong terminal đầu chạy `livekit-server --dev --bind 127.0.0.1`. Cấu hình mẫu dưới đây chỉ dành cho máy thử cục bộ. Không dùng khóa dev trên mạng công khai.
+Cần Node.js 22 và LiveKit Server cài riêng. Trong terminal đầu chạy `livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1 --config-body 'rtc: {enable_loopback_candidate: true}'`. Cấu hình mẫu dưới đây chỉ dành cho máy thử cục bộ. Không dùng khóa dev trên mạng công khai.
 
 ```sh
-npm install
+npm ci
 export LIVEKIT_URL=ws://127.0.0.1:7880
 export LIVEKIT_API_KEY=devkey
 export LIVEKIT_API_SECRET=secret
@@ -23,7 +23,7 @@ Mở http://127.0.0.1:4173/room.html và sao chép liên kết sang cửa sổ t
 ### Kiểm tra
 
 - `npm test` kiểm tra logic phòng với socket giả, gồm ngưỡng 50 và 51.
-- Giữ LiveKit chạy cục bộ. Trong môi trường có ba biến ở trên, chạy `npx playwright install chromium` rồi `npm run test:browser`. Bài thử tự chạy Node ở cổng tạm và dùng hai Chromium context với camera và micro giả. Kiểm tra nhận audio/video, giơ tay, chat, đồng ý ghi âm, tải file, chuyển biên bản và chuyển quyền.
+- Giữ LiveKit chạy cục bộ. Trong môi trường có ba biến ở trên, chạy `npx playwright install chromium` rồi `npm run test:browser`. Nếu Chromium đã có trên Linux, có thể dùng `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser`. Cấu hình ICE loopback ở trên dành cho hai phiên trên cùng máy, đã thử với LiveKit 1.8.4. Bài thử kiểm tra thời lượng, tín hiệu và kích thước tải về của bản nhóm cùng hai bản riêng. Bài thử tự chạy Node ở cổng tạm và dùng hai Chromium context với camera và micro giả. Kiểm tra nhận audio/video, giơ tay, chat, đồng ý ghi âm, tải file, chuyển biên bản và chuyển quyền.
 - Trước khi triển khai cần đo tải lần lượt 8, 20 và 50 người trên nhiều máy. Theo dõi CPU, băng thông SFU, mất gói, thời gian tham gia và việc nhận tiếng khi chuyển trang. Kiểm tra bản ghi khi người dùng tắt mic, rút đồng ý và mất kết nối.
 
 ### Giới hạn và quyền riêng tư

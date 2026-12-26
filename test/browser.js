@@ -13,7 +13,7 @@ async function run(){
       server.stderr.pipe(process.stderr);
       server.stdout.once('data',line=>resolve(String(line).trim().split(' ').pop()));
     });
-    browser=await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
     async function enter(url,name){
       const ctx=await browser.newContext({permissions:['camera','microphone']});
       const page=await ctx.newPage();
@@ -42,10 +42,23 @@ async function run(){
     await b.waitForSelector('#indicator:not(:empty)');
     await b.waitForTimeout(2000);
     await b.uncheck('#consent');
-    const download=a.waitForEvent('download');
     await a.waitForFunction(()=>document.querySelectorAll('#downloads a').length===3);
-    await a.locator('#downloads a').first().click();
-    assert((await fs.stat(await (await download).path())).size>0);
+    for(const label of ['Bản ghi nhóm','Lan ·','Minh ·']){
+      const link=a.locator('#downloads section').filter({hasText:label}).locator('a');
+      const decoded=await link.evaluate(async el=>{
+        const data=await (await fetch(el.href)).arrayBuffer();
+        const ctx=new OfflineAudioContext(1,1,16000);
+        const bytes=data.byteLength; // decodeAudioData detaches the input buffer.
+        const buffer=await ctx.decodeAudioData(data);
+        return {seconds:buffer.duration,bytes,
+          signal:buffer.getChannelData(0).some(x=>Math.abs(x)>0.001)};
+      });
+      assert(decoded.seconds>1 && decoded.signal,label);
+      const download=a.waitForEvent('download');
+      await link.click();
+      assert.equal((await fs.stat(await (await download).path())).size,decoded.bytes);
+      console.log(label,decoded);
+    }
     await a.click('#append');
     const opened=a.context().waitForEvent('page');
     await a.click('#tasks');
