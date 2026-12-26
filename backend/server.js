@@ -26,7 +26,7 @@ const hub=require('./hub')(randomUUID,admit,(channel,id)=>{
   });
 });
 const files = new Map(['index.html','room.html','room.js','room.css','subscriptions.js','voice.js'].map(name=>[
-  '/'+name,readFileSync(join(__dirname,name))
+  '/'+name,readFileSync(join(__dirname,'..','frontend',name))
 ]));
 files.set('/livekit.js',readFileSync(join(dirname(require.resolve('livekit-client')),'livekit-client.umd.js')));
 const server = createServer((req,res)=>{

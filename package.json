@@ -2,10 +2,10 @@
   "name": "metingtask",
   "private": true,
   "scripts": {
-    "start": "node server.js",
-    "test": "node --test test/hub.test.js test/voice.test.js",
-    "test:assignees": "node test/assignees.js",
-    "test:browser": "node test/browser.js"
+    "start": "node backend/server.js",
+    "test": "node --test tests/hub.test.js tests/voice.test.js",
+    "test:assignees": "node tests/assignees.js",
+    "test:browser": "node tests/browser.js"
   },
   "dependencies": {
     "ws": "^8.18.3",

@@ -5,7 +5,7 @@ async function run(){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try{
     const page=await browser.newPage();
-    await page.setContent(await readFile(require.resolve('../index.html'),'utf8'));
+    await page.setContent(await readFile(require.resolve('../frontend/index.html'),'utf8'));
     console.log('Existing checks:',await page.evaluate(async()=> (await check()).length));
     await page.fill('#names','Lan, Minh');
     await page.fill('#source','Lam sẽ gửi báo cáo vào thứ 2, mình sẽ kiểm tra phần mềm vào thứ 3.');

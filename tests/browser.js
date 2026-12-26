@@ -5,7 +5,7 @@ const fs=require('node:fs/promises');
 async function run(){
   assert(/^ws:\/\/(127\.0\.0\.1|localhost):\d+$/.test(process.env.LIVEKIT_URL),
     'Use a local LiveKit test server only');
-  const server=fork(require.resolve('../server'),[],{silent:true,env:{...process.env,HOST:'127.0.0.1',PORT:'0',PUBLIC_ORIGIN:''}});
+  const server=fork(require.resolve('../backend/server'),[],{silent:true,env:{...process.env,HOST:'127.0.0.1',PORT:'0',PUBLIC_ORIGIN:''}});
   let browser;
   try{
     const port=await new Promise((resolve,reject)=>{

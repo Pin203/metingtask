@@ -10,5 +10,5 @@ function verify(wav,transcriptText){
     if(!rejected)throw Error('invalid response');
   }
 }
-const {wav,transcriptText}=require('../voice');
+const {wav,transcriptText}=require('../frontend/voice');
 require('node:test')('PCM and transcript validation',()=>verify(wav,transcriptText));

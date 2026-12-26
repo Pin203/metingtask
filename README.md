@@ -41,3 +41,7 @@ Trên chính máy dùng trình duyệt của chủ phòng, chạy whisper.cpp v�
 Sau khi dừng ghi, chọn một bản thu tối đa 16 MB và xác nhận phiên âm. Trình duyệt giải mã toàn bộ bản thu trong RAM rồi gửi WAV 16 kHz mono đến /inference trên máy này. Ưu tiên đoạn ngắn. Nếu thiếu bộ nhớ hoặc bị chặn, tải file và chép lời ngoại tuyến. Duyệt lời thoại trước khi thêm vào biên bản. Người nói và người được giao việc có thể khác nhau.
 
 Để chạy nhiều máy cần HTTPS, reverse proxy WebSocket /signal, PUBLIC_ORIGIN đúng origin HTTPS, LIVEKIT_URL dạng wss truy cập được từ cả trình duyệt và Node, khóa riêng trên server và cấu hình cổng media, TURN theo mạng. Không đưa API secret vào trình duyệt hoặc Git.
+
+## Đọc mã nguồn
+
+Xem [sơ đồ luồng xử lý](docs/ARCHITECTURE.md). Giao diện ở `frontend/`, máy chủ ở `backend/`, bài thử ở `tests/`. Chạy các lệnh npm từ thư mục gốc.
