@@ -49,7 +49,7 @@ async function run(){
       return page;
     }
     const a=await enter('http://127.0.0.1:'+port+'/room.html','Lan');
-    const b=await enter(a.url(),'Minh');
+    const b=await enter(a.url().replace('/room.html','/room'),'Minh');
     for(const page of [a,b])await page.waitForFunction(()=>{
       const v=document.querySelectorAll('video')[1];
       return v?.videoWidth>0 && v.srcObject.getAudioTracks()[0]?.readyState==='live';
@@ -88,6 +88,7 @@ async function run(){
     const opened=a.context().waitForEvent('page');
     await a.click('#tasks');
     const tasks=await opened;
+    await tasks.waitForSelector('body[data-tasks=ready]');
     assert.equal(await tasks.inputValue('#source'),'Minh: Lan sẽ gửi báo cáo');
     assert.equal(await tasks.inputValue('#names'),'Lan, Minh');
     await a.click('#leave');

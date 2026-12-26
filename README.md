@@ -18,7 +18,7 @@ export LIVEKIT_API_SECRET=secret
 npm start
 ```
 
-Mở http://127.0.0.1:4173/room.html và sao chép liên kết sang cửa sổ thứ hai. Chọn thiết bị trước khi vào phòng. Chia sẻ màn hình sẽ tắt camera của bạn. Bật lại camera sau khi dừng chia sẻ nếu muốn.
+Mở http://127.0.0.1:4173/room và sao chép liên kết sang cửa sổ thứ hai. Chọn thiết bị trước khi vào phòng. Chia sẻ màn hình sẽ tắt camera của bạn. Bật lại camera sau khi dừng chia sẻ nếu muốn.
 
 ### Kiểm tra
 
@@ -46,8 +46,14 @@ Sau khi dừng ghi, chọn một bản thu tối đa 16 MB và xác nhận phiê
 
 Xem [sơ đồ luồng xử lý](docs/ARCHITECTURE.md). Giao diện ở `frontend/`, máy chủ ở `backend/`, bài thử ở `tests/`. Chạy các lệnh npm từ thư mục gốc.
 
-## Phát triển màn hình vào phòng
-Chạy `npm ci` ở gốc dự án. Sửa `frontend/src/Lobby.tsx` và khởi động lại bằng `npm start`. Lệnh này tự kiểm tra TypeScript rồi đóng gói React và Tailwind bằng Vite trước khi mở máy chủ. Nếu chỉ muốn kiểm tra giao diện có biên dịch được, chạy `npm run build` mà không cần LiveKit. Phần phòng họp và trang phân việc hiện vẫn dùng JavaScript.
+## Frontend Next.js
+
+Chạy `npm ci` ở thư mục gốc, sau đó `npm start` với cấu hình LiveKit ở trên. Dùng `npm run build` để tạo giao diện và biên dịch backend mà không cần LiveKit. Next.js xuất trang tĩnh, NestJS phục vụ cả trang web và WebSocket.
+
+- `frontend/src/app/page.tsx` hiển thị trang phân việc ở `/`.
+- `frontend/src/app/room/page.tsx` hiển thị phòng ở `/room`. Liên kết `/room.html#...` cũ vẫn dùng được.
+- `frontend/src/Lobby.tsx` quản lý tên và lựa chọn thiết bị.
+- `frontend/src/meeting.js` và `frontend/src/tasks.js` giữ logic JavaScript hiện có. Chưa chuyển toàn bộ sang TypeScript.
 
 ## Backend NestJS
 

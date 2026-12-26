@@ -1,22 +1,18 @@
 import { Controller, Get, NotFoundException, Param, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 @Controller()
 export class AppController {
   private readonly files = new Map<string, Buffer>();
 
   constructor() {
-    const root = join(__dirname, '../../frontend');
-    for (const file of ['index.html','room.html','room.js','room.css','subscriptions.js','voice.js']) {
+    const root = join(__dirname, '../../frontend/out');
+    for (const file of ['index.html', 'room.html']) {
       this.files.set(file, readFileSync(join(root, file)));
     }
-    for (const file of ['lobby.js','lobby.css']) {
-      this.files.set(file, readFileSync(join(root, 'dist', file)));
-    }
-    const sdk = dirname(require.resolve('livekit-client'));
-    this.files.set('livekit.js', readFileSync(join(sdk, 'livekit-client.umd.js')));
+    this.files.set('room', this.files.get('room.html')!);
   }
 
   @Get('health')
@@ -35,6 +31,6 @@ export class AppController {
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
     });
-    res.type(name.endsWith('.html') ? 'html' : name.endsWith('.css') ? 'css' : 'js').send(data);
+    res.type('html').send(data);
   }
 }

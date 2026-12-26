@@ -1,21 +1,17 @@
 import React, { useState, type FormEvent } from 'react';
-import { createRoot } from 'react-dom/client';
+
 import './lobby.css';
 
 type JoinOptions = { name: string; audio: boolean; video: boolean };
-declare global {
-  interface Window {
-    meeting: { invited: boolean; join(options: JoinOptions): Promise<void> };
-  }
-}
+type Meeting = { invited: boolean; join(options: JoinOptions): Promise<void> };
 
-function Lobby() {
+export default function Lobby({meeting}: {meeting: Meeting}) {
   const [name, setName] = useState('');
   const [audio, setAudio] = useState(true);
   const [video, setVideo] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const invited = window.meeting.invited;
+  const invited = meeting.invited;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,7 +19,7 @@ function Lobby() {
     setError('');
     setBusy(true);
     try {
-      await window.meeting.join({name: name.trim(), audio, video});
+      await meeting.join({name: name.trim(), audio, video});
     } catch {
       setError('Không mở được thiết bị. Kiểm tra quyền hoặc bỏ chọn micro và camera.');
       setBusy(false);
@@ -59,5 +55,3 @@ function Lobby() {
     </form>
   </>;
 }
-
-createRoot(document.getElementById('lobby')!).render(<Lobby />);

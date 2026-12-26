@@ -1,4 +1,8 @@
-'use strict';
+import * as LivekitClient from 'livekit-client';
+import subscriptions from '../subscriptions';
+import {transcribe} from '../voice';
+
+export function setupMeeting(){
 const $=id=>document.getElementById(id);
 const peers=new Map(), names=new Set(), chat=[];
 let local, ws, me, room, display, audio, recorder, ended=false;
@@ -298,7 +302,7 @@ async function joinRoom({name,audio,video}){
     throw Error('Unable to join');
   }
 }
-window.meeting={invited,join:joinRoom};
+
 for(const [id,kind] of [['mic','audio'],['cam','video']]){
   $(id).onclick=()=>{
     const t=track(kind);
@@ -362,3 +366,6 @@ $('tasks').onclick=()=>{
 };
 $('leave').onclick=()=>leave('Đã rời phòng.');
 window.addEventListener('pagehide',()=>leave('Đã rời phòng.'));
+
+return {invited,join:joinRoom};
+}

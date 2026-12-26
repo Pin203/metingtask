@@ -1,12 +1,20 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const {readFile}=require('node:fs/promises');
+const {fork}=require('node:child_process');
+const {once}=require('node:events');
 async function run(){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const server=fork(require.resolve('../backend/dist/main'),[],{silent:true,env:{...process.env,
+    PORT:'0',HOST:'127.0.0.1',LIVEKIT_URL:'ws://127.0.0.1:7880',LIVEKIT_API_KEY:'test',LIVEKIT_API_SECRET:'test'}});
+  server.stderr.pipe(process.stderr);
   try{
     const page=await browser.newPage();
-    await page.setContent(await readFile(require.resolve('../frontend/index.html'),'utf8'));
-    console.log('Existing checks:',await page.evaluate(async()=> (await check()).length));
+    const [message]=await once(server.stdout,'data',{signal:AbortSignal.timeout(10000)});
+    await page.goto('http://127.0.0.1:'+String(message).trim().split(' ').pop());
+    await page.waitForSelector('body[data-tasks=ready]');
+    await page.locator('details').first().locator('summary').click();
+    await page.click('#unit');
+    await page.waitForFunction(()=>document.querySelector('#checks').textContent.includes('kiểm tra đạt'));
     await page.fill('#names','Lan, Minh');
     await page.fill('#source','Lam sẽ gửi báo cáo vào thứ 2, mình sẽ kiểm tra phần mềm vào thứ 3.');
     await page.click('#rules');
@@ -24,6 +32,6 @@ async function run(){
     assert.deepEqual(await row(0),['gửi báo cáo','Lan','vào thứ 2']);
     assert.deepEqual(await row(1),['kiểm tra phần mềm','Minh','vào thứ 3']);
     console.log('Passed assignee review');
-  }finally{await browser.close()}
+  }finally{server.kill();await browser.close()}
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

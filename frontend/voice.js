@@ -41,4 +41,4 @@ async function transcribe(blob,people=[]){
   if(!response.ok)throw Error('Whisper unavailable');
   return transcriptText(await response.json());
 }
-if(typeof module!=='undefined')module.exports={wav,transcriptText};
+if(typeof module!=='undefined')module.exports={wav,transcriptText,transcribe};
