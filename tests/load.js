@@ -1,0 +1,82 @@
+const {chromium}=require('playwright');
+const {fork}=require('node:child_process');
+const assert=require('node:assert/strict');
+async function run(){
+  assert(/^ws:\/\/(127\.0\.0\.1|localhost):\d+$/.test(process.env.LIVEKIT_URL),
+    'Use a local LiveKit test server only');
+  const server=fork(require.resolve('../backend/dist/main'),[],{silent:true,env:{...process.env,HOST:'127.0.0.1',PORT:'0',PUBLIC_ORIGIN:''}});
+  let browser;
+  try{
+    const port=await new Promise((resolve,reject)=>{
+      server.once('exit',()=>reject(Error('server failed')));
+      server.stderr.pipe(process.stderr);
+      server.stdout.once('data',line=>resolve(String(line).trim().split(' ').pop()));
+    });
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+    const started=Date.now();
+    const seconds=Number(process.env.MEETING_SECONDS || 60);
+    assert(Number.isInteger(seconds) && seconds>=5);
+    async function enter(url,index){
+      const page=await browser.newPage({permissions:['camera','microphone']});
+      await page.goto(url);
+      await page.fill('#name','Peer'+index);
+      await page.check('#wantCam');
+      await page.check('#wantMic');
+      await page.click('#enter');
+      await page.waitForSelector('#meeting');
+      return page;
+    }
+    const host=await enter('http://127.0.0.1:'+port+'/room',0);
+    const pages=[host];
+    for(let i=1;i<10;i++) pages.push(await enter(host.url(),i));
+    // Each client receives nine microphones, with eight remote cameras per page.
+    async function checkMedia(page, visible=8){
+      await page.waitForFunction(count=>{
+        const remote=[...document.querySelectorAll('video')].slice(1);
+        return remote.length===9 &&
+          remote.every(v=>v.srcObject?.getAudioTracks()[0]?.readyState==='live') &&
+          remote.filter(v=>v.offsetWidth && v.videoWidth && v.srcObject?.getVideoTracks()[0]?.readyState==='live').length===count;
+      },visible,{timeout:60000});
+    }
+    const checkAll=()=>Promise.all(pages.map(p=>checkMedia(p)));
+    await checkAll();
+    console.log('10 publishers and receivers ready in ms',Date.now()-started);
+    await host.click('#next');
+    await checkMedia(host,1);
+    await host.click('#prev');
+    await checkMedia(host);
+    await Promise.all(pages.map(p=>p.check('#consent')));
+    await host.check('#split');
+    await host.click('#record');
+    await Promise.all(pages.map(p=>p.waitForSelector('#indicator:not(:empty)')));
+    const recordingStart=Date.now();
+    const end=Date.now()+seconds*1000;
+    while(Date.now()<end){
+      await host.waitForTimeout(Math.min(10000,end-Date.now()));
+      await checkAll();
+    }
+    const elapsed=(Date.now()-recordingStart)/1000;
+    console.log("Recording window (seconds)",elapsed);
+    const failed=[];
+    await pages[9].uncheck('#consent');
+    await host.waitForFunction(()=>document.querySelectorAll('#downloads a').length===11);
+    for(const label of ['Bản ghi nhóm',...pages.map((_,i)=>'Peer'+i+' ·')]){
+      const link=host.locator('#downloads section').filter({hasText:label}).locator('a');
+      const decoded=await link.evaluate(async el=>{
+        const data=await (await fetch(el.href)).arrayBuffer();
+        const ctx=new OfflineAudioContext(1,1,16000);
+        const bytes=data.byteLength; // decodeAudioData detaches the input buffer.
+        const buffer=await ctx.decodeAudioData(data);
+        return {seconds:buffer.duration,bytes,
+          signal:buffer.getChannelData(0).some(x=>Math.abs(x)>0.001)};
+      });
+      console.log(label,decoded);
+      if(decoded.seconds<elapsed*0.9 || !decoded.signal) failed.push(label);
+    }
+    assert.deepEqual(failed,[],"Short or silent recordings: "+failed.join(", "));
+  }finally{
+    server.kill();
+    await browser?.close();
+  }
+}
+run().catch(error=>{console.error(error);process.exitCode=1});

@@ -19,3 +19,11 @@ Hai lệnh trình duyệt đều tự build. Chạy lần lượt để tránh c
 - Whisper Small nhận đúng Lan và Minh trên hai mẫu tổng hợp khi có gợi ý tên, vẫn nhận sai một số động từ. Đồng bộ Kanban thật chưa kiểm chứng.
 
 Khi báo cáo, ghi commit, môi trường, lệnh đã chạy, tiêu chí đạt, lỗi còn lại và phần bỏ qua. Không chép kết quả cũ thành kết quả của phiên mới.
+
+## Phòng 10 người cùng phát
+
+Khởi động LiveKit local theo README và khai báo ba biến LIVEKIT cùng CHROMIUM_PATH. Từ thư mục gốc chạy `npm run test:load`. Dùng máy riêng cho bài thử, tránh chạy build khác cùng lúc. Mặc định thu 60 giây. Đặt `MEETING_SECONDS=3600` để thử một giờ nếu máy đủ bộ nhớ cho 11 bản ghi và bước giải mã. Với bản build đã có, dùng `node tests/load.js`.
+
+Mười phiên Chromium dùng camera và micro giả trên cùng máy. Đo từ lúc mở trang đầu đến khi mỗi phiên có 9 kênh tiếng ở trạng thái live và 8 video từ xa có hình. Chủ phòng chuyển trang để kiểm tra camera thứ 9 rồi trở về. Trong khi ghi, lấy mẫu trạng thái mỗi 10 giây. Một người rút đồng ý để dừng. Mỗi bản ghi phải giải mã được, có tín hiệu và đạt ít nhất 90% thời gian đo từ khi cả phòng thấy chỉ báo ghi. Ngưỡng này là dấu hiệu phát hiện lỗi lớn, không chứng minh âm thanh liên tục hay đạt chất lượng phát hành.
+
+Ghi số CPU, thời gian kết nối, thời lượng từng bản, lỗi và số máy thật. Bài này không đo mất gói, chia sẻ màn hình hay mạng di động. Vẫn cần kiểm thử phân tán trên nhiều thiết bị.
