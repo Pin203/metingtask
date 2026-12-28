@@ -28,3 +28,7 @@ Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đ�
 ## feat/meeting-storage từ main 8c16a89
 
 backend/db, package.json, lockfile và README định nghĩa lưu trữ PostgreSQL tùy chọn. npm run db:init hai lần và npm run test:db đạt trên PostgreSQL 17 riêng qua Unix socket. Chưa chạy trên hạ tầng thật. Tiếp theo kiểm tra phiên, giới hạn quyền đọc và xóa qua API.
+
+## feat/local-accounts dựa trên #23
+
+backend/src/accounts.ts, app.module.ts, frontend/src/Account.tsx và trang / thêm đăng ký, đăng nhập, đăng xuất cục bộ. npm run build, node tests/accounts.js đạt Chromium và PostgreSQL 17. Kiểm tra chặn origin khác, phiên cũ sau đăng xuất, hết hạn và cách ly hai phiên. Chỉ thử dữ liệu mẫu, chưa có xác minh email hay khôi phục. Tiếp theo lưu ghi chú có xác nhận.

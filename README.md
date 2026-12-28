@@ -70,3 +70,9 @@ Mã TypeScript ở `backend/src/`. Chạy `npm run build:backend` để kiểm t
 Dùng PostgreSQL 17 riêng cho dữ liệu thử nghiệm. Đặt METING_DATABASE_URL trong môi trường máy chủ, không đưa vào mã nguồn hoặc biến NEXT_PUBLIC. Dùng TLS có xác thực máy chủ nếu kết nối từ xa. Chạy `npm run db:init` để tạo schema meting trên database mới và `npm run test:db` để kiểm tra xóa liên đới trong giao dịch tự hoàn tác. Script khởi tạo không nâng cấp bảng cũ. Tách tài khoản quản trị schema khỏi tài khoản ứng dụng khi triển khai.
 
 Chỉ lưu ghi chú khi chủ tài khoản bấm lưu. Không tự lưu chat, âm thanh hay người tham gia. Người đăng nhập chỉ được đọc và xóa ghi chú của mình. Dữ liệu thử nghiệm giữ đến khi chủ sở hữu xóa hoặc môi trường thử nghiệm được hủy. Cần chính sách hết hạn, xóa bản sao lưu và kiểm tra khôi phục trước khi dùng dữ liệu thật.
+
+### Tài khoản cục bộ
+
+Sau khi khởi tạo cơ sở dữ liệu, đặt METING_LOCAL_ACCOUNTS=1 và METING_DATABASE_URL cho backend khi chạy thử. Mở trang / bằng 127.0.0.1, mở Tài khoản thử nghiệm. Có thể dùng ứng dụng với tư cách khách. Không dùng mật khẩu thật. Phiên cookie HttpOnly, SameSite Strict hết hạn sau 12 giờ. Giới hạn 12 lần thử/phút cho toàn bộ máy thử. Đăng xuất kết thúc phiên hiện tại.
+
+Không công khai qua proxy. Tính năng tắt trong production. Chưa xác minh email, phục hồi mật khẩu hoặc hỗ trợ Google. Chỉ chạy `node tests/accounts.js` sau build với PostgreSQL riêng cho kiểm thử qua Unix socket tại /tmp, URL có hostname localhost và tham số host chỉ tới thư mục socket, CHROMIUM_PATH trỏ tới Chromium.
