@@ -18,6 +18,14 @@ async function run(){
     assert(Number.isInteger(seconds) && seconds>=5);
     async function enter(url,index){
       const page=await browser.newPage({permissions:['camera','microphone']});
+      if(process.env.LOW_VIDEO==='1'){
+        await page.addInitScript(()=>{
+          const devices=navigator.mediaDevices;
+          const get=devices.getUserMedia.bind(devices);
+          devices.getUserMedia=options=>get({...options,video:options.video ?
+            {width:{max:320},height:{max:240},frameRate:{max:10}} : false});
+        });
+      }
       await page.goto(url);
       await page.fill('#name','Peer'+index);
       await page.check('#wantCam');
@@ -45,7 +53,12 @@ async function run(){
     await checkMedia(host,1);
     await host.click('#prev');
     await checkMedia(host);
-    await Promise.all(pages.map(p=>p.check('#consent')));
+    // Each room broadcast can redraw checkboxes before our own acknowledgement.
+    await Promise.all(pages.map(p=>p.click('#consent')));
+    await Promise.all(pages.map(p=>p.waitForFunction(
+      ()=>document.querySelector('#approval').textContent==='10/10 đồng ý' &&
+          document.querySelector('#consent').checked
+    )));
     await host.check('#split');
     await host.click('#record');
     await Promise.all(pages.map(p=>p.waitForSelector('#indicator:not(:empty)')));

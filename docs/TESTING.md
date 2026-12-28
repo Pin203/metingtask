@@ -27,3 +27,5 @@ Khởi động LiveKit local theo README và khai báo ba biến LIVEKIT cùng C
 Mười phiên Chromium dùng camera và micro giả trên cùng máy. Đo từ lúc mở trang đầu đến khi mỗi phiên có 9 kênh tiếng ở trạng thái live và 8 video từ xa có hình. Chủ phòng chuyển trang để kiểm tra camera thứ 9 rồi trở về. Trong khi ghi, lấy mẫu trạng thái mỗi 10 giây. Một người rút đồng ý để dừng. Mỗi bản ghi phải giải mã được, có tín hiệu và đạt ít nhất 90% thời gian đo từ khi cả phòng thấy chỉ báo ghi. Ngưỡng này là dấu hiệu phát hiện lỗi lớn, không chứng minh âm thanh liên tục hay đạt chất lượng phát hành.
 
 Ghi số CPU, thời gian kết nối, thời lượng từng bản, lỗi và số máy thật. Bài này không đo mất gói, chia sẻ màn hình hay mạng di động. Vẫn cần kiểm thử phân tán trên nhiều thiết bị.
+
+Để so sánh với tải video thấp, chạy `LOW_VIDEO=1 node tests/load.js` trên cùng bản dựng. Riêng bài thử này giới hạn đầu vào camera giả ở 320×240 và 10 khung hình/giây. Vẫn yêu cầu đủ 10 nguồn và kiểm tra cả 11 bản ghi như mặc định.

@@ -17,6 +17,12 @@ Các lượt trước đã chạy build, kiểm thử Node, Chromium với hai n
 
 Whisper có thể sai động từ hoặc nhầm tên. Giữ bước duyệt thủ công. Chưa thử lại tải 50 người trên bản Next.js. Chưa kiểm chứng đồng bộ với API thật. Không gửi dữ liệu ra ngoài để kiểm tra.
 
+## test/meeting-load từ main 8c16a89
+
+#14 và #15 đã vào main. Xem tests/load.js, package.json và docs/TESTING.md. Trên 1 máy Linux giới hạn 4 CPU, npm run build và node tests/load.js với LiveKit 1.8.4, 10 Chromium phát mic và camera giả. Mất 54,10 giây kể cả mở lần lượt từng phiên. Mỗi phiên nhận 9 kênh tiếng live và 8 video có hình, chủ phòng xem được camera thứ 9 ở trang 2. Sau 60,31 giây, có tín hiệu nhưng thiếu thời lượng cả 11 bản (nhóm 17,58 giây, chủ phòng 46,44 giây, mỗi khách 24,60 giây). Bài mặc định thất bại. Đã đổi kiểm tra consent sang chờ máy chủ xác nhận 10/10 để tránh đọc trạng thái ngay lúc đồng bộ.
+
+Với LOW_VIDEO=1, sẵn sàng sau 42,14 giây, cửa sổ thu 60,05 giây. Nhóm 44,34 giây, mỗi khách 45,78 giây, chủ phòng 56,46 giây. Chỉ bản chủ phòng đạt ngưỡng 90%. Không suy ra chất lượng trên thiết bị riêng từ máy giả lập chung. Tiếp theo đo tách các máy phát khỏi máy ghi và kiểm tra CPU, mất gói, thời gian âm thanh so với đồng hồ trước khi thử một giờ.
+
 ## Việc tiếp theo
 
 Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên PR riêng. Chuyển thẻ việc sang React, bỏ dấu duyệt khi đổi người hoặc hạn và chỉ xuất CSV các việc đã duyệt.
