@@ -29,3 +29,7 @@ Mười phiên Chromium dùng camera và micro giả trên cùng máy. Đo từ 
 Ghi số CPU, thời gian kết nối, thời lượng từng bản, lỗi và số máy thật. Bài này không đo mất gói, chia sẻ màn hình hay mạng di động. Vẫn cần kiểm thử phân tán trên nhiều thiết bị.
 
 Để so sánh với tải video thấp, chạy `LOW_VIDEO=1 node tests/load.js` trên cùng bản dựng. Riêng bài thử này giới hạn đầu vào camera giả ở 320×240 và 10 khung hình/giây. Vẫn yêu cầu đủ 10 nguồn và kiểm tra cả 11 bản ghi như mặc định.
+
+### Đối chiếu bản thu tại nguồn
+
+Với LiveKit thử cục bộ theo README, chạy npm run build rồi FOCUS_VIDEO=1 MIC_BACKUP=1 node tests/load.js. Bài này phân bổ mỗi phiên nhận video của một người khác, kiểm tra 11 bản của chủ phòng và 9 bản tại máy khách. Dùng AUDIO_ONLY=1 cho thử nghiệm 10 micro không camera. Bài mặc định vẫn nhận 8 video. Không gộp điểm các chế độ. Bản dự phòng thuộc từng người và không tự gửi cho chủ phòng. Luôn xin phép trước khi chia sẻ. Nếu đóng tab khi chưa tải thì bản lưu sẽ mất.

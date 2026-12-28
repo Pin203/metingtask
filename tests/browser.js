@@ -59,6 +59,9 @@ async function run(){
     await b.fill('#text','Lan sẽ gửi báo cáo');
     await b.click('#send button');
     await a.waitForSelector('#messages p');
+    assert(await a.isHidden('#backupOption'));
+    assert(!await b.isChecked('#backup'));
+    await b.check('#backup');
     await a.check('#consent');
     assert(await a.isDisabled('#record'));
     await b.check('#consent');
@@ -68,6 +71,10 @@ async function run(){
     await b.waitForTimeout(2000);
     await b.uncheck('#consent');
     await a.waitForFunction(()=>document.querySelectorAll('#downloads a').length===3);
+    await b.waitForSelector('#downloads a');
+    assert.equal(await b.locator('#downloads a').count(),1);
+    assert.match(await b.textContent('#downloads'),/Micro của tôi/);
+    assert(!await b.isChecked('#backup'));
     for(const label of ['Bản ghi nhóm','Lan ·','Minh ·']){
       const link=a.locator('#downloads section').filter({hasText:label}).locator('a');
       const decoded=await link.evaluate(async el=>{

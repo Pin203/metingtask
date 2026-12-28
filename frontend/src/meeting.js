@@ -192,7 +192,30 @@ async function connect(m){
   connected=true;
   if(pending)await receive(pending);
 }
+let backup;
+function stopBackup(){
+  if(backup?.state==='recording')backup.stop();
+  backup=null;
+}
+function backupMic(){
+  const mic=local.getAudioTracks()[0];
+  if(backup || !mic || !$('backup').checked || !connected || ended ||
+     !room?.recording || room.host===me || !room.members.every(m=>m.consent))return;
+  try{
+    const parts=[];
+    const own=new MediaRecorder(new MediaStream([mic]));
+    own.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+    own.onerror=()=>line('downloads','Không thu được bản dự phòng.');
+    own.onstop=()=>{
+      if(parts.length)offerRecording(new Blob(parts,{type:own.mimeType}),'Micro của tôi');
+    };
+    own.start(1000);
+    backup=own;
+  }catch{line('downloads','Thiết bị không hỗ trợ ghi dự phòng.')}
+}
+$('backup').onchange=()=>{if(!$('backup').checked)stopBackup()};
 function stop(){
+  stopBackup();
   separate=false;
   for(const id of stems.keys())endStem(id);
   if(recorder?.state==='recording') recorder.stop();
@@ -290,6 +313,9 @@ async function receive(m){
   $('approval').textContent=m.members.filter(x=>x.consent).length+'/'+m.members.length+' đồng ý';
   $('splitOption').hidden=$('record').hidden=m.host!==me;
   $('split').disabled=m.recording;
+  $('backupOption').hidden=m.host===me || !local.getAudioTracks().length;
+  $('backup').disabled=m.recording && !$('backup').checked;
+  backupMic();
   refresh();
   if(m.host===me && m.recording && !recorder){
     try{if(!ready())throw Error();start()}catch{
@@ -371,7 +397,10 @@ $('screen').onclick=async()=>{
   }catch{$('status').textContent='Chưa chia sẻ được màn hình.'}
 };
 $('hand').onclick=()=>send('hand',{value:$('hand').getAttribute('aria-pressed')!=='true'});
-$('consent').onchange=e=>send('consent',{value:e.target.checked});
+$('consent').onchange=e=>{
+  if(!e.target.checked){stopBackup();$('backup').checked=false}
+  send('consent',{value:e.target.checked});
+};
 $('record').onclick=async()=>{
   if(room.recording){send('record',{value:false});return}
   try{

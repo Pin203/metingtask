@@ -74,6 +74,8 @@ async function run(){
       ()=>document.querySelector('#approval').textContent==='10/10 đồng ý' &&
           document.querySelector('#consent').checked
     )));
+    const backup=process.env.MIC_BACKUP==='1';
+    if(backup)await Promise.all(pages.slice(1).map(p=>p.check('#backup')));
     await host.check('#split');
     await host.click('#record');
     await Promise.all(pages.map(p=>p.waitForSelector('#indicator:not(:empty)')));
@@ -88,8 +90,10 @@ async function run(){
     const failed=[];
     await pages[9].uncheck('#consent');
     await host.waitForFunction(()=>document.querySelectorAll('#downloads a').length===11);
-    for(const label of ['Bản ghi nhóm',...pages.map((_,i)=>'Peer'+i+' ·')]){
-      const link=host.locator('#downloads section').filter({hasText:label}).locator('a');
+    const checks=['Bản ghi nhóm',...pages.map((_,i)=>'Peer'+i+' ·')].map(label=>({page:host,label}));
+    if(backup)for(const page of pages.slice(1))checks.push({page,label:'Micro của tôi'});
+    for(const [i,{page,label}] of checks.entries()){
+      const link=page.locator('#downloads section').filter({hasText:label}).locator('a');
       const decoded=await link.evaluate(async el=>{
         const data=await (await fetch(el.href)).arrayBuffer();
         const ctx=new OfflineAudioContext(1,1,16000);
@@ -98,8 +102,8 @@ async function run(){
         return {seconds:buffer.duration,bytes,
           signal:buffer.getChannelData(0).some(x=>Math.abs(x)>0.001)};
       });
-      console.log(label,decoded);
-      if(decoded.seconds<elapsed*0.9 || !decoded.signal) failed.push(label);
+      console.log(i,label,decoded);
+      if(decoded.seconds<elapsed*0.9 || !decoded.signal) failed.push(i+":"+label);
     }
     assert.deepEqual(failed,[],"Short or silent recordings: "+failed.join(", "));
   }finally{

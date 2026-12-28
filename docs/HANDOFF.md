@@ -39,3 +39,6 @@ npm test đạt 6/6, npm run build và node tests/browser.js đạt với 2 phi�
 
 ## feat/audio-priority dựa trên #19
 Thêm tùy chọn chỉ nhận một video mỗi trang và vẫn nghe cả phòng. npm run build đạt. FOCUS_VIDEO=1 node tests/load.js trên một máy 4 CPU với 10 phiên cùng phát, bản nhóm 50,28/60,03 giây, khách 52,68 giây. AUDIO_ONLY=1 node tests/load.js với 10 mic và không camera cho bản nhóm 31,38/60,13 giây. Cả hai không đạt, tắt video không đủ. Giữ mặc định 8 video và ngưỡng 90%. Tiếp theo thử bản dự phòng tại nguồn.
+
+## feat/mic-backup dựa trên #28
+Thêm bản dự phòng tùy chọn tại máy khách trong frontend/src/meeting.js và trang /room. npm run build và node tests/browser.js đạt với 2 người sau khi sửa cách so khớp nhãn trong bài thử. FOCUS_VIDEO=1 MIC_BACKUP=1 node tests/load.js trên máy giới hạn 4 CPU đạt 19/20 bản có tín hiệu và thời lượng ≥90%. Trong 60,039 giây, 9 bản dự phòng 59,46–59,76 giây, micro chủ 59,46 giây, 9 bản khách thu ở chủ 55,8 giây. Bản nhóm 53,76 giây nên bài vẫn thất bại. Không suy ra chất lượng từ 1 phút. Cần thử nhiều máy và đo lệch thời gian trước khi cân nhắc ghép các tệp do khách chủ động chia sẻ.
