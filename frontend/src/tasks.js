@@ -283,7 +283,7 @@ async function sync(batch,api,ledger,uuid=()=>crypto.randomUUID()){
 }
 
 const sample=[{id:'ws',name:'Nhóm mẫu',projects:[{id:'p',name:'Ra mắt',boards:[{id:'b',name:'Sprint 01'}]}]}];
-const sampleTasks=[],demoLedger=new Map(),liveLedger=new Map();
+const sampleTasks=[],demoLedger=new Map();
 async function fake(method,path,data){
  if(path.endsWith('/members'))return ['Lan','Minh','An'].map((name,i)=>({name,id:'u'+i,role:'member'}));
  if(path.endsWith('/lists'))return [{id:'l',name:'Cần làm'},{id:'m',name:'Đang làm'}];
@@ -291,7 +291,7 @@ async function fake(method,path,data){
  if(method==='POST'){sampleTasks.push({...data,list_id:data.listId,assignee_id:data.assigneeId});return {id:data.id}}
  if(method==='PUT'){Object.assign(sampleTasks.find(x=>x.id===data.id),data);return {}}
 }
-let api=fake,ctx={members:[],lists:[]},serial=0,locked=false;
+let connected=false,ctx={members:[],lists:[]},serial=0,locked=false;
 function options(node,items){
  node.replaceChildren(new Option('Chọn…',''));
  for(const i of items)node.add(new Option(i.name,i.id))
@@ -305,7 +305,7 @@ function boards(data){
  options($('board'),data.flatMap(w=>w.projects.flatMap(p=>p.boards.map(b=>({id:b.id,name:[w.name,p.name,b.name].join(' / ')})))));
  clearMap();
  $('send').disabled=true;
- if(api===fake){$('board').value='b';loadBoard()}
+ if(connected){$('board').value='b';loadBoard()}
 }
 async function loadBoard(){
  const board=$('board').value,v=++serial;
@@ -313,49 +313,51 @@ async function loadBoard(){
  if(!board)return;
  try{
   const prefix='/boards/'+encodeURIComponent(board);
-  const [ms,ls]=await Promise.all([api('GET',prefix+'/members'),api('GET',prefix+'/lists')]);
+  const [ms,ls]=await Promise.all([fake('GET',prefix+'/members'),fake('GET',prefix+'/lists')]);
   if(v!==serial)return;
   ctx={board,members:ms.filter(m=>['admin','member'].includes(m.role)).map(m=>({...m,board})),lists:ls.map(l=>({...l,board}))};
   options($('column'),ctx.lists);
-  if(api===fake)$('column').value='l';
+  $('column').value='l';
   show();$('send').disabled=false
  }catch{if(v===serial)$('result').textContent='Không đọc được thành viên hoặc cột. Kiểm tra quyền truy cập.'}
 }
 $('board').onchange=loadBoard;
 $('column').onchange=()=>{for(const r of rows)r.ok=false;show()};
-$('offline').onclick=()=>{api=fake;liveLedger.clear();$('access').value='';$('mode').textContent='Chế độ thử · Dữ liệu mẫu';$('send').textContent='Mô phỏng đồng bộ';boards(sample)};
-$('connect').onclick=async()=>{
- if(api!==fake)return say('Ngắt kết nối hiện tại trước.');
- try{
-  const u=new URL($('host').value),token=$('access').value.trim();
-  if(!token||u.username||u.password||u.search||u.hash||!/^\/api\/?$/.test(u.pathname)||!(u.protocol==='https:'||u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))throw Error();
-  if(!confirm('Cho phép gửi mã truy cập và đọc bảng từ '+u.origin+'?'))return;
-  $('bridge').inert=true;
-  const client=async(method,path,body)=>{
-   const res=await fetch(u.origin+'/api'+path,{method,body:JSON.stringify(body),credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},signal:AbortSignal.timeout(20000)});
-   if(!res.ok)throw Error('API trả về '+res.status);
-   return res.status===204?{}:res.json()
-  };
-  const data=await client('GET','/home');
-  if(!Array.isArray(data))throw Error();
-  api=client;boards(data);$('mode').textContent='Đang kết nối '+u.origin;$('send').textContent='Xác nhận và gửi thẻ';$('connection').open=false
- }catch{api=fake;boards(sample);$('result').textContent='Không kết nối được. Kiểm tra URL, token và CORS.'}
- finally{$('bridge').inert=false;$('access').value=''}
+function setConnected(value){
+ connected=value;
+ $('mode').textContent=value?'Đã liên kết · Bảng mẫu trong tab này':'Chưa liên kết · Bạn vẫn có thể duyệt và xuất CSV';
+ $('offline').hidden=$('boardPanel').hidden=!value;
+ $('connect').hidden=value;
+ if(!value){
+  demoLedger.clear();
+  sampleTasks.length=0;
+  $('sentCards').replaceChildren();
+ }
+ boards(value?sample:[]);
+}
+$('offline').onclick=()=>{
+ if(!sampleTasks.length || confirm('Xóa thẻ mô phỏng và ngắt liên kết?'))setConnected(false);
+};
+$('connect').onclick=()=>{
+ if(confirm('Cho phép đọc bảng, thành viên và tạo thẻ mẫu trong tab này? Các việc cần duyệt lại sau khi chọn bảng.'))setConnected(true);
 };
 $('send').onclick=async()=>{
- if(locked)return;
+ if(locked || !connected)return;
  try{
   const batch=makeBatch(rows,{...ctx,list:$('column').value});
   const summary=batch.map(t=>t.title+' → '+ctx.members.find(m=>m.id===t.assigneeId).name+' · '+(t.dueDate||'không hạn')).join('\n');
-  if(api!==fake&&!confirm($('mode').textContent+'\n'+$('board').selectedOptions[0].text+' / '+$('column').selectedOptions[0].text+'\n'+summary+'\nTạo các thẻ trên hệ thống thật?'))return;
+  if(!confirm('Tạo thẻ mẫu tại '+$('column').selectedOptions[0].text+'?\n'+summary))return;
   locked=true;$('bridge').inert=true;document.querySelector('main').inert=true;
-  const out=await sync(batch,api,api===fake?demoLedger:liveLedger);
+  const out=await sync(batch,fake,demoLedger);
+  $('sentCards').replaceChildren(...sampleTasks.map(t=>el('li',
+    ctx.lists.find(l=>l.id===t.listId).name+' · '+t.title+' → '+
+    ctx.members.find(m=>m.id===t.assigneeId).name+' · '+(t.dueDate||'không hạn'))));
   $('result').style.whiteSpace='pre-wrap';
-  $('result').textContent=(api===fake?'Mô phỏng · ':'')+'Tạo '+out.created+' · Cập nhật hạn '+out.updated+' · Bỏ qua '+out.skipped+'\n'+summary
+  $('result').textContent='Mô phỏng · '+'Tạo '+out.created+' · Cập nhật hạn '+out.updated+' · Bỏ qua '+out.skipped+'\n'+summary
  }catch(e){$('result').textContent=e.message+' Nếu đã gửi một phần, giữ tab này và kiểm tra bảng trước khi thử lại.'}
  finally{locked=false;$('bridge').inert=false;document.querySelector('main').inert=false}
 };
-boards(sample);
+setConnected(false);
 try {
  const meeting=JSON.parse(sessionStorage.getItem('meeting'));
  if(meeting){

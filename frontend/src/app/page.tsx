@@ -35,15 +35,13 @@ export default function TasksPage(){
 <nav><button id="add">+ Thêm việc</button><button id="export">Xuất CSV</button><button id="json">Lưu JSON</button></nav>
 <p><small>Đề xuất cần bạn duyệt. Không tự gửi hay giao việc cho người khác.</small></p>
 <div id="list"><TaskCards {...review}/></div></section></main><section id="bridge" style={{margin:'18px 0'}}><h2>03　Chuyển việc sang Kanban</h2>
-<p id="mode">Chế độ thử · Dữ liệu mẫu trong bộ nhớ</p>
-<details id="connection"><summary>Kết nối API khi được phép</summary>
-<p>Chỉ dùng máy chủ bạn quản lý. Đăng nhập ở ứng dụng quản lý việc trước. Mã truy cập chỉ giữ trong bộ nhớ tab. Không lưu vào JSON hoặc gửi đến AI.</p>
-<label>Địa chỉ API<input id="host" placeholder="https://ten-mien-cua-ban/api" /></label>
-<label>Access token<input id="access" type="password" autoComplete="off" /></label>
-<nav><button id="connect">Kết nối để đọc bảng</button><button id="offline">Ngắt kết nối</button></nav></details>
+<p id="mode" role="status">Chưa liên kết · Bạn vẫn có thể duyệt và xuất CSV</p>
+<p>Thử với bảng mẫu trong tab này. Không cần mật khẩu, không gửi dữ liệu ra ngoài. Ngắt kết nối sẽ xóa thẻ mẫu đã tạo.</p>
+<nav><button id="connect">Liên kết bảng mẫu</button><button id="offline" hidden>Ngắt liên kết mẫu</button></nav>
+<div id="boardPanel" hidden>
 <label>Không gian / Dự án / Bảng<select id="board"></select></label>
 <label>Cột đích<select id="column"></select></label>
 <p>Chọn tài khoản nhận việc và ngày cụ thể ở từng thẻ trước khi duyệt. Chỉ gửi tên việc, mã liên quan, vị trí và hạn. Không gửi biên bản.</p>
-<button className="primary" id="send">Mô phỏng đồng bộ</button><p id="result" role="status"></p></section>
+<button className="primary" id="send">Mô phỏng đồng bộ</button><p id="result" role="status"></p><ol id="sentCards"></ol></div></section>
   </div>;
 }

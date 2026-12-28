@@ -35,3 +35,7 @@ Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đ�
 ## feat/react-task-cards dựa trên #17
 
 TaskCards.tsx và app/page.tsx nhận dữ liệu từ tasks.js. React quản lý các trường, nút duyệt, xóa và bộ đếm, bản nháp tiếp tục phục vụ CSV và Kanban. npm run test:assignees đạt, gồm sửa người, sửa hạn, đọc CSV thực và kiểm tra AI giả lập. Chưa đồng bộ với dịch vụ thật. Tiếp theo kiểm tra luồng phòng sang trang phân công.
+
+## feat/kanban-sandbox dựa trên #21
+
+Trang / và tasks.js chỉ mô phỏng Kanban trong tab. Gỡ biểu mẫu URL, token và đường gửi tới máy chủ tùy ý. npm run test:assignees đạt. tests/assignees.js quan sát không có yêu cầu mạng khi liên kết mẫu, tạo, gửi lặp, ngắt. Thẻ mô phỏng mất khi ngắt hoặc tải lại. Chưa có đồng bộ thật và không truy cập Fullstack.

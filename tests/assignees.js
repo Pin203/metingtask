@@ -76,7 +76,30 @@ async function run(){
     tasks = [{...valid,quote:'Minh: '+quote,person:'Minh'}];
     await analyze();
     assert.equal((await row(0))[1],'');
-    console.log('Passed assignee review and simulated AI checks');
+    const requests=[];
+    page.on('request',request=>requests.push(request.url()));
+    assert.equal(await page.locator('#access').count(),0);
+    assert(await page.isHidden('#boardPanel'));
+    const accept=()=>page.once('dialog',d=>d.accept());
+    accept();
+    await page.click('#connect');
+    await cards.first().locator('select').selectOption('u0');
+    await cards.first().locator('[type=date]').fill('2027-01-08');
+    await approval.check();
+    for(let i=0;i<2;i++){
+      accept();
+      await page.click('#send');
+      assert.equal(await page.locator('#sentCards li').count(),1);
+    }
+    assert.match(await page.textContent('#result'),/Bỏ qua 1/);
+    assert.match(await page.textContent('#sentCards'),/gửi báo cáo → Lan/);
+    accept();
+    await page.click('#offline');
+    assert(await page.isHidden('#boardPanel'));
+    assert.equal(await page.locator('#sentCards li').count(),0);
+    assert.equal(await approval.isChecked(),false);
+    assert.deepEqual(requests,[]);
+    console.log('Passed assignee review, simulated AI and offline Kanban');
   }finally{server.kill();await browser.close()}
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
