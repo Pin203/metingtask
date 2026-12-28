@@ -64,3 +64,9 @@ Mã TypeScript ở `backend/src/`. Chạy `npm run build:backend` để kiểm t
 Đọc [quy tắc](AGENTS.md) và [bàn giao](docs/HANDOFF.md) trước. Khi cần, xem [lộ trình](docs/ROADMAP.md), [quyết định kỹ thuật](docs/DECISIONS.md) hoặc [kiểm thử](docs/TESTING.md).
 
 > Tiếp tục Pin203/metingtask. Đọc AGENTS.md và docs/HANDOFF.md, đối chiếu nhánh hiện tại rồi làm việc ưu tiên đã thống nhất. Giải thích bằng tiếng Việt, chỉ tạo PR, không merge và không truy cập repo khác.
+
+## PostgreSQL tùy chọn cho MetingTask
+
+Dùng PostgreSQL 17 riêng cho dữ liệu thử nghiệm. Đặt METING_DATABASE_URL trong môi trường máy chủ, không đưa vào mã nguồn hoặc biến NEXT_PUBLIC. Dùng TLS có xác thực máy chủ nếu kết nối từ xa. Chạy `npm run db:init` để tạo schema meting trên database mới và `npm run test:db` để kiểm tra xóa liên đới trong giao dịch tự hoàn tác. Script khởi tạo không nâng cấp bảng cũ. Tách tài khoản quản trị schema khỏi tài khoản ứng dụng khi triển khai.
+
+Chỉ lưu ghi chú khi chủ tài khoản bấm lưu. Không tự lưu chat, âm thanh hay người tham gia. Người đăng nhập chỉ được đọc và xóa ghi chú của mình. Dữ liệu thử nghiệm giữ đến khi chủ sở hữu xóa hoặc môi trường thử nghiệm được hủy. Cần chính sách hết hạn, xóa bản sao lưu và kiểm tra khôi phục trước khi dùng dữ liệu thật.

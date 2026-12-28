@@ -24,3 +24,7 @@ Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên P
 ## Cách cập nhật
 
 Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
+
+## feat/meeting-storage từ main 8c16a89
+
+backend/db, package.json, lockfile và README định nghĩa lưu trữ PostgreSQL tùy chọn. npm run db:init hai lần và npm run test:db đạt trên PostgreSQL 17 riêng qua Unix socket. Chưa chạy trên hạ tầng thật. Tiếp theo kiểm tra phiên, giới hạn quyền đọc và xóa qua API.

@@ -11,7 +11,9 @@
     "pretest:browser": "npm run build",
     "build:backend": "tsc -p backend",
     "pretest": "npm run build:backend",
-    "pretest:assignees": "npm run build"
+    "pretest:assignees": "npm run build",
+    "db:init": "node backend/db/db.js init",
+    "test:db": "node backend/db/db.js test"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.15",
@@ -20,6 +22,7 @@
     "livekit-client": "^2.15.0",
     "livekit-server-sdk": "^2.13.0",
     "next": "^16.5.3",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "reflect-metadata": "^0.2.2",
@@ -30,6 +33,7 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/ws": "^8.18.2",

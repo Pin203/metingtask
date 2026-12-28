@@ -9,3 +9,7 @@
 | Bàn giao ngắn và tài liệu tách theo việc | Phiên mới đọc trạng thái hiện tại mà không cần nạp toàn bộ hội thoại. | Phải đối chiếu Git và cập nhật khi đổi luồng. Không đảm bảo mức tiết kiệm token cụ thể. |
 
 Khi thêm quyết định, ghi vấn đề thực tế, phương án đã cân nhắc, lý do chọn, giới hạn và cách kiểm chứng. Phân biệt đề xuất với tính năng đã chạy.
+
+### PostgreSQL cho dữ liệu thử nghiệm
+
+Dùng schema meting riêng và truy vấn tham số hóa qua pg. Prisma 6 và 7 đều gặp HTTP 403 khi tải checksum schema-engine trên máy thử. Không bỏ xác minh. SQL trực tiếp giúp kiểm thử PostgreSQL mà không cần binary này, đổi lại phải tự quản lý thay đổi schema. Xem lại Prisma khi có thể kiểm tra nguồn tải. Không dùng chung dữ liệu với hệ thống khác.
