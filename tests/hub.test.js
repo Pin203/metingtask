@@ -1,11 +1,12 @@
 const test=require('node:test');
 function checks(createHub){
-  let n=0;
+  let n=0, clock=0;
+  const invites=new Map();
   const removed=[];
   const hub=createHub(()=>String(++n),(s,channel,id)=>{
     s.send(JSON.stringify({type:'welcome',channel,id}));
-  },(channel,id)=>removed.push(id));
-  function join(key='a',moderated=false){
+  },(channel,id)=>removed.push(id),()=>clock);
+  function join(key='a',moderated=false,override){
     const handlers={}, inbox=[];
     const socket={
       on:(k,f)=>handlers[k]=f, send:s=>inbox.push(JSON.parse(s)),
@@ -14,7 +15,8 @@ function checks(createHub){
       last:()=>inbox.at(-1),inbox
     };
     hub(socket);
-    socket.emit('join',{moderated,key:key.repeat(36),name:'Person '+n});
+    socket.emit('join',{moderated,key:override ?? invites.get(key) ?? '',name:'Person '+n});
+    if(!invites.has(key) && inbox[0]?.type==='invite')invites.set(key,inbox[0].key);
     return socket;
   }
   const passed=[];
@@ -23,9 +25,9 @@ function checks(createHub){
     passed.push(label);
   }
   const a=join(), b=join(), c=join('b');
-  check(a.inbox[0].channel===b.inbox[0].channel && c.inbox[0].channel!==a.inbox[0].channel,'isolated SFU rooms');
+  check(a.inbox[1].channel===b.inbox[1].channel && c.inbox[1].channel!==a.inbox[1].channel,'isolated SFU rooms');
   b.emit('chat',{text:' hi ',name:'Fake'});
-  check(a.last().name==='Person 3' && a.last().text==='hi' && c.inbox.length===2,'room chat');
+  check(a.last().name==='Person 3' && a.last().text==='hi' && c.inbox.length===3,'room chat');
   b.emit('lock',{value:true});
   check(!a.last().locked,'guest cannot lock');
   a.emit('lock',{value:true});
@@ -65,7 +67,7 @@ function checks(createHub){
   check(host.last().type==='reviewBlocked' && guest.inbox.length===1,'lock beats admission');
   host.emit('lock',{value:false});
   host.emit('review',{id:first.id,allow:true});
-  check(guest.inbox[1].type==='welcome','admit once');
+  check(guest.inbox[2].type==='welcome','admit once');
   guest.emit('review',{id:second.id,allow:true});
   check(denied.inbox.length===1,'member cannot approve');
   host.close();
@@ -78,6 +80,17 @@ function checks(createHub){
   const waiting=join('c');
   guest.close();
   check(waiting.code===4002,'room closed');
+  check(join('c').code===4003,'ended link cannot create room');
+  const owner=join('d'), peer=join('d');
+  peer.emit('rotate');
+  check(!join('d').code,'guest cannot rotate');
+  owner.emit('rotate');
+  const fresh=owner.last().key;
+  check(join('d').code===4003 && !join('d',false,fresh).code,'old revoked and new valid');
+  clock+=3600000;
+  check(join('d',false,fresh).code===4003,'one hour boundary');
+  peer.emit('chat',{text:'still here'});
+  check(owner.last().text==='still here','expiry only affects admission');
   return passed;
 }
 test('room policy',()=>checks(require('../backend/dist/hub').createHub));

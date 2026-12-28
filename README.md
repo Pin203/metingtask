@@ -18,7 +18,7 @@ export LIVEKIT_API_SECRET=secret
 npm start
 ```
 
-Mở http://127.0.0.1:4173/room và sao chép liên kết sang cửa sổ thứ hai. Chọn thiết bị trước khi vào phòng. Chia sẻ màn hình sẽ tắt camera của bạn. Bật lại camera sau khi dừng chia sẻ nếu muốn.
+Mở http://127.0.0.1:4173/room và bấm Tạo phòng. Sau khi vào, dùng Sao chép liên kết để mời người thứ hai. Chọn thiết bị trước khi vào phòng. Chia sẻ màn hình sẽ tắt camera của bạn. Bật lại camera sau khi dừng chia sẻ nếu muốn.
 
 ### Kiểm tra
 
@@ -28,7 +28,7 @@ Mở http://127.0.0.1:4173/room và sao chép liên kết sang cửa sổ thứ 
 
 ### Giới hạn và quyền riêng tư
 
-Dùng một tiến trình Node. Trạng thái phòng nằm trong RAM. Liên kết là quyền vào phòng, tên do người dùng tự khai. JWT chỉ được cấp cho một phòng với ID do server tạo. Token có thể được dùng lại trong thời hạn hiệu lực. Quy tắc 50 người ở lớp ứng dụng, cần đặt thêm giới hạn phòng trên LiveKit trước khi mở công khai.
+Dùng một tiến trình Node. Trạng thái phòng nằm trong RAM. Liên kết dừng nhận khách sau một giờ, khi phòng trống hoặc lúc tiến trình khởi động lại. Chủ phòng có thể đổi liên kết, thao tác này cũng hủy các yêu cầu đang chờ. Người đã vào vẫn họp bình thường khi liên kết hết hạn. Có thể bật phòng chờ khi tạo, tên do người dùng tự khai. JWT chỉ được cấp cho một phòng với ID do server tạo. Token có thể được dùng lại trong thời hạn hiệu lực. Quy tắc 50 người ở lớp ứng dụng, cần đặt thêm giới hạn phòng trên LiveKit trước khi mở công khai.
 
 LiveKit xử lý media, chưa có mã hóa đầu cuối. Chỉ thử với nhóm tin cậy. Khi tất cả đồng ý, chủ phòng có thể ghi âm trên trình duyệt. Rút đồng ý hay rời phòng sẽ dừng ghi khi ứng dụng nhận sự kiện. Tải file trước khi đóng tab. Thao tác này không ngăn công cụ ghi riêng.
 
@@ -51,7 +51,7 @@ Xem [sơ đồ luồng xử lý](docs/ARCHITECTURE.md). Giao diện ở `fronten
 Chạy `npm ci` ở thư mục gốc, sau đó `npm start` với cấu hình LiveKit ở trên. Dùng `npm run build` để tạo giao diện và biên dịch backend mà không cần LiveKit. Next.js xuất trang tĩnh, NestJS phục vụ cả trang web và WebSocket.
 
 - `frontend/src/app/page.tsx` hiển thị trang phân việc ở `/`.
-- `frontend/src/app/room/page.tsx` hiển thị phòng ở `/room`. Liên kết `/room.html#...` cũ vẫn dùng được.
+- `frontend/src/app/room/page.tsx` hiển thị phòng ở `/room`. Đường dẫn `/room.html` vẫn nhận mã mời còn hiệu lực của phiên bản hiện tại. Mã cũ không tự tạo lại phòng.
 - `frontend/src/Lobby.tsx` quản lý tên và lựa chọn thiết bị.
 - `frontend/src/meeting.js` và `frontend/src/tasks.js` giữ logic JavaScript hiện có. Chưa chuyển toàn bộ sang TypeScript.
 

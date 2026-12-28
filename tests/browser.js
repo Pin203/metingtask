@@ -60,6 +60,12 @@ async function run(){
       const v=document.querySelectorAll('video')[1];
       return v?.videoWidth>0 && v.srcObject.getAudioTracks()[0]?.readyState==='live';
     });
+    const previous=a.url().split('#')[1];
+    assert(await b.isHidden('#rotate'));
+    a.once('dialog', dialog=>dialog.accept());
+    await a.click('#rotate');
+    await b.waitForFunction(old=>location.hash.slice(1)!==old,previous);
+    assert.equal(b.url().split('#')[1],a.url().split('#')[1]);
     assert(await b.isHidden('#lockRoom'));
     await a.click('#lockRoom');
     await b.waitForSelector('#lockState:not(:empty)');

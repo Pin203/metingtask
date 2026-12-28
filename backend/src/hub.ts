@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
 
 interface Member {
@@ -11,6 +12,8 @@ interface Member {
 }
 
 interface Room {
+  invite: string;
+  expires: number;
   members: Map<string, Member>;
   host: string;
   channel: string;
@@ -24,6 +27,7 @@ export function createHub(
   uuid: () => string,
   admit: (socket: WebSocket, channel: string, id: string) => void,
   remove: (channel: string, id: string) => void,
+  now: () => number = Date.now,
 ) {
   const rooms = new Map<string, Room>();
   const send = (peer: Member, data: object) => peer.socket.send(JSON.stringify(data));
@@ -39,9 +43,15 @@ export function createHub(
   function enter(room: Room, guest: Member){
     room.members.set(guest.id,guest);
     reset(room);
+    send(guest,{type:'invite',key:room.invite,expires:room.expires});
     admit(guest.socket,room.channel,guest.id);
     roster(room);
     notifyHost(room);
+  }
+  function publishInvite(room: Room) {
+    room.expires=now()+60*60*1000;
+    rooms.set(room.invite,room);
+    broadcast(room,{type:'invite',key:room.invite,expires:room.expires});
   }
   function roster(room: Room) {
     broadcast(room, {
@@ -68,7 +78,7 @@ export function createHub(
       remove(room.channel,me.id);
       reset(room);
       if (!room.members.size) {
-        rooms.delete(key);
+        rooms.delete(room.invite);
         const guests=[...room.queue.values()];
         room.queue.clear();
         for(const guest of guests)guest.socket.close(4002,'ended');
@@ -91,15 +101,16 @@ export function createHub(
       if (!m || typeof m !== 'object') return;
       if (!room) {
         if (m.type !== 'join' || typeof m.key !== 'string' ||
-            !/^[0-9a-f-]{36}$/.test(m.key) || typeof m.name !== 'string' ||
+            (m.key!=='' && !/^[0-9a-f-]{36}$/.test(m.key)) || typeof m.name !== 'string' ||
             !m.name.trim() || m.name.length > 48) return socket.close(1008);
         key = m.key;
         const current = rooms.get(key);
+        if(key && (!current || current.expires<=now()))return socket.close(4003,'expired');
         if (current?.locked || current?.recording || (current?.members.size ?? 0) >= 50)
           return socket.close(4001, 'busy');
         if (!current && rooms.size >= 100) return socket.close(4001, 'busy');
-        room = current || {members:new Map(), host:me.id, channel:uuid(), recording:false, locked:false, moderated:m.moderated===true, queue:new Map()};
-        rooms.set(key,room);
+        room = current || {invite:randomUUID(),expires:0,members:new Map(), host:me.id, channel:uuid(), recording:false, locked:false, moderated:m.moderated===true, queue:new Map()};
+        if(!current)publishInvite(room);
         me.name = m.name.trim();
         me.mic = m.mic === true;
         me.cam = m.cam === true;
@@ -114,10 +125,25 @@ export function createHub(
       }
       if(!room.members.has(me.id))return;
       switch(m.type) {
+        case 'rotate': {
+          if(room.host!==me.id)return;
+          rooms.delete(room.invite);
+          room.invite=randomUUID();
+          publishInvite(room);
+          const pending=[...room.queue.values()];
+          room.queue.clear();
+          for(const guest of pending)guest.socket.close(4003,'expired');
+          notifyHost(room);
+          break;
+        }
         case 'review': {
           if(room.host!==me.id || typeof m.allow!=='boolean')return;
           const guest=room.queue.get(m.id);
           if(!guest)return;
+          if(m.allow && now()>=room.expires){
+            guest.socket.close(4003,'expired');
+            return;
+          }
           if(m.allow && (room.locked || room.recording || room.members.size>=50)){
             send(me,{type:'reviewBlocked'});
             return;

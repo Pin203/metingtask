@@ -6,9 +6,11 @@ export function setupMeeting(update){
 const $=id=>document.getElementById(id);
 const peers=new Map(), names=new Set(), chat=[];
 let local, ws, me, room, display, audio, recorder, ended=false;
-const key=location.hash.slice(1)||crypto.randomUUID();
+const key=location.hash.slice(1);
 const invited=!!location.hash;
-location.hash=key;
+$('rotate').onclick=()=>{
+  if(confirm('Hủy liên kết cũ và các yêu cầu đang chờ?'))send('rotate');
+};
 function send(type,data={}){
   if(ws?.readyState===1) ws.send(JSON.stringify({type,...data}));
 }
@@ -228,6 +230,12 @@ function start(){
 }
 async function receive(m){
   if(ended)return;
+  if(m.type==='invite'){
+    history.replaceState(null,'','#'+m.key);
+    $('expires').textContent='Hạn mời: '+new Date(m.expires).toLocaleString('vi-VN');
+    $('copy').textContent='Sao chép liên kết';
+    return;
+  }
   if(m.type==='waiting'){
     $('lobby').hidden=true;
     $('waiting').hidden=false;
@@ -285,7 +293,7 @@ async function receive(m){
       peers.set(member.id,{name:member.name,stream,fig:tile(stream,member.name)});
     }
   }
-  $('lockRoom').hidden=m.host!==me;
+  $('rotate').hidden=$('lockRoom').hidden=m.host!==me;
   $('lockRoom').textContent=m.locked?'Mở khóa phòng':'Khóa phòng';
   $('lockState').textContent=m.locked?'Phòng đã khóa · Người mới không thể vào.':'';
   $('approval').textContent=m.members.filter(x=>x.consent).length+'/'+m.members.length+' đồng ý';
@@ -329,7 +337,7 @@ async function joinRoom({name,audio,video,moderated}){
     ws.onmessage=e=>{
       chain=chain.then(()=>receive(JSON.parse(e.data))).catch(()=>leave('Lỗi kết nối phòng.'));
     };
-    ws.onclose=e=>leave(e.code===4002?'Yêu cầu bị từ chối hoặc phòng đã đóng.':e.code===4001?'Phòng đã khóa, đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
+    ws.onclose=e=>leave(e.code===4003?'Liên kết hết hạn hoặc phòng đã đóng. Hãy xin liên kết mới.':e.code===4002?'Yêu cầu bị từ chối hoặc phòng đã đóng.':e.code===4001?'Phòng đã khóa, đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
   }catch{
     local?.getTracks().forEach(t=>t.stop());
     throw Error('Unable to join');

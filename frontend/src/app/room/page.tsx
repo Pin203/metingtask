@@ -42,7 +42,7 @@ export default function RoomPage(){
 </section>
 <div id="meeting" hidden>
 <section id="guestQueue" hidden><strong>Khách đang chờ</strong><div id="guestRequests"/></section>
-<nav><button id="copy">Sao chép liên kết</button><span id="size"></span><span id="indicator" role="status"></span></nav>
+<nav><button id="copy">Sao chép liên kết</button><button hidden id="rotate">Đổi liên kết</button><span id="expires"/><span id="size"></span><span id="indicator" role="status"></span></nav>
 <div className="layout"><div>
 <nav><button id="prev">← Trước</button><span id="page"></span><button id="next">Sau →</button><button id="sound">Bật tiếng phòng</button></nav><div id="tiles"></div>
 <nav className="tools">

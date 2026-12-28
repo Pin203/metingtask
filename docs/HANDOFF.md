@@ -36,3 +36,7 @@ Hook useMeeting quản lý vòng đời và các nút mic, camera, chia sẻ, gi
 ## feat/waiting-room từ refactor/meeting-hooks
 
 Dựa trên #22. Chủ phòng tùy chọn bật khi tạo phòng. Giới hạn 20 khách chờ. Chỉ cấp quyền LiveKit khi được duyệt. Kiểm tra hủy, từ chối, chuyển chủ và khóa phòng. Tên khách vẫn là tự khai. npm test đạt 6/6, npm run build và node tests/browser.js đạt với thiết bị giả trên 2 Chromium. Chưa thử trên điện thoại thật.
+
+## feat/invite-expiry từ feat/waiting-room
+
+Dựa trên #30. Mã do máy chủ cấp, không tự tạo lại phòng từ liên kết hết hạn. Khách đang họp không bị đẩy ra khi đổi mã. Chỉ giữ trạng thái trong RAM, khởi động lại làm mất phòng. npm test đạt 6/6, npm run build và node tests/browser.js đạt với thiết bị giả trên 2 Chromium. Chưa thử trên điện thoại thật.
