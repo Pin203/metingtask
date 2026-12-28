@@ -1,3 +1,5 @@
+import {extract} from './assignees';
+
 export function setupTasks(){
 
 function capture(stream, Recorder, finish, fail){
@@ -20,35 +22,6 @@ function capture(stream, Recorder, finish, fail){
 async function openMic(allowed,get,Recorder,finish,fail){
  if(!allowed){fail(Error('Cần sự đồng ý của người tham gia'));return}
  try{return capture(await get(),Recorder,finish,fail)}catch(err){fail(err)}
-}
-const foldName=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d');
-function subject(quote,people){
- const spoken=quote.match(/^([\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+){0,3}?)\s+(?=(?:sẽ|phụ trách|cần|nhớ)\s)/iu)?.[1];
- const exact=people.find(p=>quote.toLowerCase().startsWith(p.toLowerCase()+' '));
- if(exact && exact.toLowerCase()!=='mình')return {person:exact,prefix:exact};
- if(!spoken || /^(?:không|đừng|hủy|sẽ|cần|nhớ|phụ trách|gửi|làm|kiểm tra)(?:\s|$)/iu.test(spoken))return {person:'',prefix:''};
- const key=foldName(spoken);
- const options=people.filter(p=>{
-  const name=foldName(p);
-  return name===key || name.endsWith(' '+key) ||
-   (key.length>=3 && name.length===key.length && [...key].filter((c,i)=>name[i]!==c).length===1);
- });
- return {person:'',prefix:spoken,heard:spoken,options};
-}
-function extract(source,people){
- const rows=[];
- for(const quote of source.split(/[\n;.!?]+|,\s*(?=(?:[\p{L}\p{M}]+\s+){1,4}(?:sẽ|phụ trách|cần|nhớ)\s)/iu).map(q=>q.trim()).filter(Boolean)){
-  if(/(?:không cần|hủy việc|đã xong|đừng|không giao)/iu.test(quote))continue;
-  const {person,prefix,heard,options}=subject(quote,people);
-  let task=quote.slice(prefix.length).trim();
-  if(!/^(?:sẽ |phụ trách |cần |nhớ |làm |gửi |soạn |kiểm tra |chuẩn bị |hoàn thành |cập nhật |rà soát |chốt |sửa )/iu.test(task))continue;
-  const match=task.match(/\s+(trước |vào |hạn |chậm nhất |ngày mai|hôm nay|thứ [^\s]+)(.*)$/iu);
-  const due=match?match[0].trim():'';
-  if(match)task=task.slice(0,match.index);
-  task=task.replace(/^(sẽ|phụ trách|cần|nhớ)\s+/iu,'').trim();
-  if(task)rows.push({person,task,due,quote,heard,options})
- }
- return rows
 }
 function validate(rows,source,people){
  if(!Array.isArray(rows))throw Error('Sai định dạng');

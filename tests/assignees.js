@@ -31,6 +31,14 @@ async function run(){
     await page.click('#rules');
     assert.deepEqual(await row(0),['gửi báo cáo','Lan','vào thứ 2']);
     assert.deepEqual(await row(1),['kiểm tra phần mềm','Minh','vào thứ 3']);
+    page.once('dialog', dialog => dialog.accept());
+    await page.fill('#names', 'Lan, Mai Lan');
+    await page.fill('#source', 'Lan sẽ gửi thư vào thứ 2.');
+    await page.click('#rules');
+    assert.deepEqual(await row(0), ['gửi thư', '', 'vào thứ 2']);
+    await cards.first().getByRole('button', {name: 'Chọn Mai Lan', exact: true}).click();
+    assert.equal((await row(0))[1], 'Mai Lan');
+    assert.equal(await cards.first().locator('[type=checkbox]').isChecked(), false);
     console.log('Passed assignee review');
   }finally{server.kill();await browser.close()}
 }
