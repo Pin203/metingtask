@@ -2,13 +2,14 @@ import React, { useState, type FormEvent } from 'react';
 
 import './lobby.css';
 
-type JoinOptions = { name: string; audio: boolean; video: boolean };
+type JoinOptions = { name: string; audio: boolean; video: boolean; moderated:boolean };
 type Meeting = { invited: boolean; join(options: JoinOptions): Promise<void> };
 
 export default function Lobby({meeting}: {meeting: Meeting}) {
   const [name, setName] = useState('');
   const [audio, setAudio] = useState(true);
   const [video, setVideo] = useState(true);
+  const [moderated,setModerated]=useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const invited = meeting.invited;
@@ -19,7 +20,7 @@ export default function Lobby({meeting}: {meeting: Meeting}) {
     setError('');
     setBusy(true);
     try {
-      await meeting.join({name: name.trim(), audio, video});
+      await meeting.join({name: name.trim(), audio, video, moderated});
     } catch {
       setError('Không mở được thiết bị. Kiểm tra quyền hoặc bỏ chọn micro và camera.');
       setBusy(false);
@@ -48,6 +49,8 @@ export default function Lobby({meeting}: {meeting: Meeting}) {
       <div className="text-sm text-teal-100" aria-live="polite">
         {audio || video ? 'Thiết bị đã chọn chỉ bật khi bạn vào phòng.' : 'Bạn sẽ chỉ nghe và xem.'}
       </div>
+      {!invited && <label><input type="checkbox" id="moderated" checked={moderated}
+        disabled={busy} onChange={e=>setModerated(e.target.checked)}/> Phòng chờ · Duyệt khách trước khi vào</label>}
       <button className="green" id="enter" disabled={busy || !name.trim()}>
         {busy ? 'Đang kết nối…' : invited ? 'Tham gia' : 'Tạo phòng'}
       </button>

@@ -20,7 +20,7 @@ async function run(){
       assert.equal((await fetch(base+path)).status,404);
     }
     assert.equal((await fetch(base+'/room.html')).headers.get('x-frame-options'),'DENY');
-    async function enter(url,name){
+    async function enter(url,name,host){
       const ctx=await browser.newContext({permissions:['camera','microphone']});
       const page=await ctx.newPage();
       await page.addInitScript(()=>{
@@ -43,13 +43,19 @@ async function run(){
       await page.check('#wantMic');
       assert.equal(await page.evaluate(()=>window.deviceRequests),0);
       await page.fill('#name',name);
+      if(!host)await page.check('#moderated');
       await page.click('#enter');
+      if(host){
+        await page.waitForSelector('#waiting');
+        assert.equal(await page.evaluate(()=>window.deviceRequests),0);
+        await host.getByRole('button',{name:'Cho vào'}).click();
+      }
       await page.waitForSelector('#meeting');
       assert.equal(await page.evaluate(()=>window.deviceRequests),1);
       return page;
     }
     const a=await enter('http://127.0.0.1:'+port+'/room.html','Lan');
-    const b=await enter(a.url().replace('/room.html','/room'),'Minh');
+    const b=await enter(a.url().replace('/room.html','/room'),'Minh',a);
     for(const page of [a,b])await page.waitForFunction(()=>{
       const v=document.querySelectorAll('video')[1];
       return v?.videoWidth>0 && v.srcObject.getAudioTracks()[0]?.readyState==='live';

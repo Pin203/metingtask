@@ -5,7 +5,7 @@ function checks(createHub){
   const hub=createHub(()=>String(++n),(s,channel,id)=>{
     s.send(JSON.stringify({type:'welcome',channel,id}));
   },(channel,id)=>removed.push(id));
-  function join(key='a'){
+  function join(key='a',moderated=false){
     const handlers={}, inbox=[];
     const socket={
       on:(k,f)=>handlers[k]=f, send:s=>inbox.push(JSON.parse(s)),
@@ -14,7 +14,7 @@ function checks(createHub){
       last:()=>inbox.at(-1),inbox
     };
     hub(socket);
-    socket.emit('join',{key:key.repeat(36),name:'Person '+n});
+    socket.emit('join',{moderated,key:key.repeat(36),name:'Person '+n});
     return socket;
   }
   const passed=[];
@@ -54,6 +54,30 @@ function checks(createHub){
   b.emit('lock',{value:false});
   for(let i=0;i<49;i++)join();
   check(b.last().members.length===50 && join().code===4001,'capacity');
+  const host=join('c',true), guest=join('c'), denied=join('c');
+  check(guest.inbox.length===1 && guest.last().type==='waiting','no ticket or roster in queue');
+  const [first,second]=host.last().guests;
+  guest.emit('review',{id:first.id,allow:true});
+  guest.emit('chat',{text:'not admitted'});
+  check(guest.inbox.length===1 && host.last().type==='queue','pending client isolated');
+  host.emit('lock',{value:true});
+  host.emit('review',{id:first.id,allow:true});
+  check(host.last().type==='reviewBlocked' && guest.inbox.length===1,'lock beats admission');
+  host.emit('lock',{value:false});
+  host.emit('review',{id:first.id,allow:true});
+  check(guest.inbox[1].type==='welcome','admit once');
+  guest.emit('review',{id:second.id,allow:true});
+  check(denied.inbox.length===1,'member cannot approve');
+  host.close();
+  check(guest.last().guests[0].id===second.id,'queue follows host');
+  guest.emit('review',{id:second.id,allow:false});
+  check(denied.code===4002 && !guest.last().guests.length,'reject');
+  const cancelled=join('c');
+  cancelled.close();
+  check(!guest.last().guests.length,'waiting guest disconnected');
+  const waiting=join('c');
+  guest.close();
+  check(waiting.code===4002,'room closed');
   return passed;
 }
 test('room policy',()=>checks(require('../backend/dist/hub').createHub));

@@ -16,6 +16,8 @@ interface Room {
   channel: string;
   recording: boolean;
   locked: boolean;
+  moderated: boolean;
+  queue: Map<string, Member>;
 }
 
 export function createHub(
@@ -28,6 +30,19 @@ export function createHub(
   const broadcast = (room: Room, data: object) => {
     for (const peer of room.members.values()) send(peer, data);
   };
+  function notifyHost(room: Room) {
+    const host=room.members.get(room.host);
+    if(host && room.moderated)send(host,{
+      type:'queue', guests:Array.from(room.queue.values(),({id,name})=>({id,name}))
+    });
+  }
+  function enter(room: Room, guest: Member){
+    room.members.set(guest.id,guest);
+    reset(room);
+    admit(guest.socket,room.channel,guest.id);
+    roster(room);
+    notifyHost(room);
+  }
   function roster(room: Room) {
     broadcast(room, {
       type: 'room', host: room.host, locked: room.locked, recording: room.recording,
@@ -44,13 +59,24 @@ export function createHub(
     const me: Member = {name:'', hand:false, id:uuid(), socket, consent:false, mic:false, cam:false};
     function leave() {
       if (!room) return;
+      if(!room.members.has(me.id)){
+        if(room.queue.delete(me.id))notifyHost(room);
+        room=null;
+        return;
+      }
       room.members.delete(me.id);
       remove(room.channel,me.id);
       reset(room);
-      if (!room.members.size) rooms.delete(key);
+      if (!room.members.size) {
+        rooms.delete(key);
+        const guests=[...room.queue.values()];
+        room.queue.clear();
+        for(const guest of guests)guest.socket.close(4002,'ended');
+      }
       else {
         if (room.host === me.id) room.host = room.members.keys().next().value!;
         roster(room);
+        notifyHost(room);
       }
       room = null;
     }
@@ -72,17 +98,38 @@ export function createHub(
         if (current?.locked || current?.recording || (current?.members.size ?? 0) >= 50)
           return socket.close(4001, 'busy');
         if (!current && rooms.size >= 100) return socket.close(4001, 'busy');
-        room = current || {members:new Map(), host:me.id, channel:uuid(), recording:false, locked:false};
+        room = current || {members:new Map(), host:me.id, channel:uuid(), recording:false, locked:false, moderated:m.moderated===true, queue:new Map()};
         rooms.set(key,room);
         me.name = m.name.trim();
         me.mic = m.mic === true;
         me.cam = m.cam === true;
-        room.members.set(me.id,me);
-        reset(room);
-        admit(socket,room.channel,me.id);
-        return roster(room);
+        if(current?.moderated){
+          if(current.queue.size>=20)return socket.close(4001,'busy');
+          current.queue.set(me.id,me);
+          send(me,{type:'waiting'});
+          notifyHost(current);
+          return;
+        }
+        return enter(room,me);
       }
+      if(!room.members.has(me.id))return;
       switch(m.type) {
+        case 'review': {
+          if(room.host!==me.id || typeof m.allow!=='boolean')return;
+          const guest=room.queue.get(m.id);
+          if(!guest)return;
+          if(m.allow && (room.locked || room.recording || room.members.size>=50)){
+            send(me,{type:'reviewBlocked'});
+            return;
+          }
+          room.queue.delete(guest.id);
+          if(m.allow)enter(room,guest);
+          else {
+            guest.socket.close(4002,'denied');
+            notifyHost(room);
+          }
+          break;
+        }
         case 'chat':
           if (typeof m.text === 'string' && m.text.trim() && m.text.length <= 1500)
             broadcast(room,{type:'chat', name:me.name, text:m.text.trim()});

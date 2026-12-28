@@ -37,7 +37,11 @@ export default function RoomPage(){
 <header><a href="/" target="_blank" rel="noopener">◉ metingtask</a><span id="status" role="status">Chưa kết nối</span></header>
 <main>
 <section id="lobby">{meeting ? <Lobby meeting={meeting}/> : <p>Đang mở phòng…</p>}</section>
+<section id="waiting" hidden>Đang chờ chủ phòng duyệt. Camera và micro chưa bật.
+  <button id="cancelWait">Hủy yêu cầu</button>
+</section>
 <div id="meeting" hidden>
+<section id="guestQueue" hidden><strong>Khách đang chờ</strong><div id="guestRequests"/></section>
 <nav><button id="copy">Sao chép liên kết</button><span id="size"></span><span id="indicator" role="status"></span></nav>
 <div className="layout"><div>
 <nav><button id="prev">← Trước</button><span id="page"></span><button id="next">Sau →</button><button id="sound">Bật tiếng phòng</button></nav><div id="tiles"></div>

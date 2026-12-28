@@ -32,3 +32,7 @@ Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đ�
 ## refactor/meeting-hooks trên #20
 
 Hook useMeeting quản lý vòng đời và các nút mic, camera, chia sẻ, giơ tay, rời phòng. Giữ ghi âm và khóa phòng trong meeting.js. Lần đầu mất handler khóa khi chuyển nút, kiểm thử bắt được và đã khôi phục. npm test 6/6, npm run build và node tests/browser.js đạt cả hai URL, khóa phòng, đổi mic/camera, giơ tay, ghi và chuyển chủ. Chưa thử chia sẻ màn hình thật.
+
+## feat/waiting-room từ refactor/meeting-hooks
+
+Dựa trên #22. Chủ phòng tùy chọn bật khi tạo phòng. Giới hạn 20 khách chờ. Chỉ cấp quyền LiveKit khi được duyệt. Kiểm tra hủy, từ chối, chuyển chủ và khóa phòng. Tên khách vẫn là tự khai. npm test đạt 6/6, npm run build và node tests/browser.js đạt với thiết bị giả trên 2 Chromium. Chưa thử trên điện thoại thật.

@@ -173,7 +173,18 @@ call.on(E.Reconnecting,()=>{
   refresh();
 });
 call.on(E.Reconnected,()=>{connected=true;refresh()});
+let devices;
 async function connect(m){
+  $('waiting').hidden=true;
+  const {name,audio,video}=devices;
+  try{
+    local=video||audio?await navigator.mediaDevices.getUserMedia({video,audio}):new MediaStream();
+  }catch{
+    return leave('Không mở được thiết bị. Hãy kiểm tra quyền camera và micro.');
+  }
+  if(ended){local.getTracks().forEach(t=>t.stop());return}
+  tile(local,name+' · Bạn',true);
+  media();
   me=m.id;
   await call.connect(m.url,m.jwt,{autoSubscribe:false});
   if(ended)return call.disconnect();
@@ -217,6 +228,29 @@ function start(){
 }
 async function receive(m){
   if(ended)return;
+  if(m.type==='waiting'){
+    $('lobby').hidden=true;
+    $('waiting').hidden=false;
+    return;
+  }
+  if(m.type==='reviewBlocked'){
+    $('status').textContent='Chưa thể nhận khách khi phòng đầy, đang khóa hoặc ghi âm.';
+    return;
+  }
+  if(m.type==='queue'){
+    $('guestQueue').hidden=!m.guests.length;
+    $('guestRequests').replaceChildren();
+    for(const {id,name} of m.guests){
+      const item=line('guestRequests',name+' · '+id.slice(0,6)+' ');
+      for(const allow of [true,false]){
+        const button=document.createElement('button');
+        button.textContent=allow?'Cho vào':'Từ chối';
+        button.onclick=()=>send('review',{id,allow});
+        item.append(button);
+      }
+    }
+    return;
+  }
   if(m.type==='welcome')return connect(m);
   if(m.type==='chat'){
     const msg=m.name+': '+m.text;
@@ -275,7 +309,7 @@ function leave(reason){
   local?.getTracks().forEach(t=>t.stop());
   call.disconnect();
   ws?.close();
-  $('meeting').hidden=true;
+  $('meeting').hidden=$('waiting').hidden=$('lobby').hidden=true;
   $('indicator').textContent='';
   $('status').textContent=reason+' Tải lại để tham gia lại.';
 }
@@ -284,19 +318,18 @@ function media(){
   update({mic,cam,hasMic:!!track('audio'),hasCam:!!track('video')});
   return {mic,cam};
 }
-async function joinRoom({name,audio,video}){
+$('cancelWait').onclick=()=>leave('Đã hủy yêu cầu.');
+async function joinRoom({name,audio,video,moderated}){
   if(ended)throw Error('Disconnected');
   try{
-    local=video||audio?await navigator.mediaDevices.getUserMedia({video,audio}):new MediaStream();
-    if(ended)throw Error('Disconnected');
-    tile(local,name+' · Bạn',true);
+    devices={name,audio,video};
     ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/signal');
-    ws.onopen=()=>send('join',{name,key,...media()});
+    ws.onopen=()=>send('join',{name,key,moderated,mic:audio,cam:video});
     let chain=Promise.resolve();
     ws.onmessage=e=>{
       chain=chain.then(()=>receive(JSON.parse(e.data))).catch(()=>leave('Lỗi kết nối phòng.'));
     };
-    ws.onclose=e=>leave(e.code===4001?'Phòng đã khóa, đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
+    ws.onclose=e=>leave(e.code===4002?'Yêu cầu bị từ chối hoặc phòng đã đóng.':e.code===4001?'Phòng đã khóa, đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
   }catch{
     local?.getTracks().forEach(t=>t.stop());
     throw Error('Unable to join');
