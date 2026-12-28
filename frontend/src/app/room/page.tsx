@@ -23,6 +23,7 @@ export default function RoomPage(){
 <section id="lobby"><Entrance /></section>
 <div id="meeting" hidden>
 <nav><button id="copy">Sao chép liên kết</button><span id="size"></span><span id="indicator" role="status"></span></nav>
+<small id="cameraMode" role="status"></small>
 <div className="layout"><div>
 <nav><button id="prev">← Trước</button><span id="page"></span><button id="next">Sau →</button><button id="sound">Bật tiếng phòng</button></nav><div id="tiles"></div>
 <nav className="tools"><button id="mic"></button><button id="cam"></button><button id="screen">Chia sẻ màn hình</button><button id="hand" aria-pressed="false">Giơ tay</button><button id="leave" className="red">Rời phòng</button></nav>

@@ -30,3 +30,9 @@ Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên P
 ## Cách cập nhật
 
 Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
+
+## perf/meeting-media dựa trên #18
+
+Thử giới hạn camera từ 8 người ở mức mục tiêu 160×120, tối đa 5 hình/giây. Trên máy 4 CPU với 10 người giả lập, bản nhóm 47,22/60,33 giây, khách 48,06 giây, chủ phòng 58,62 giây. Chạy SEPARATE_BROWSERS=1 node tests/load.js cho 10 trình duyệt riêng trên cùng máy, bản nhóm 42,66/60,50 giây và khách 42,60 giây. Cả hai lần không đạt. Tách tiến trình không đủ. Chưa đo trên nhiều thiết bị.
+Sau đo, tách điều chỉnh camera khỏi hàng đợi xử lý rút đồng ý và cảnh báo nếu đồng hồ AudioContext chậm hơn 10% sau 5 giây. Đây là dấu hiệu sớm, không bảo đảm độ dài file. Cần đo lại khi có nhiều máy trước khi chốt chất lượng và thử 60 phút.
+npm test đạt 6/6, npm run build và node tests/browser.js đạt với 2 phiên trên mã sau điều chỉnh.
