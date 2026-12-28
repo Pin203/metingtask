@@ -29,3 +29,7 @@ Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đ�
 
 #14 và #15 đã vào main. Trong frontend/src/assignees.ts, tách nhãn người nói khỏi nội dung phân tích nhưng giữ trích dẫn. Bỏ câu hỏi có dấu hỏi và một số mẫu phủ định. Chỉ bỏ việc bị hủy khi khớp duy nhất nội dung trong bản nháp. Đây là quy tắc theo mẫu, chưa hiểu mọi cách đổi ý. Không xóa thẻ trên máy chủ.
 Ba ca mới trong tests/assignees.test.mjs từng thất bại trước sửa. Sau sửa npm test đạt 10/10, npm run test:assignees đạt trên Chromium. Chưa chạy mô hình thật. Tiếp theo kiểm tra bằng chứng cho đề xuất AI, đặc biệt khi câu trích dẫn đúng nhưng hành động sai.
+
+## test/vietnamese-assignment trên #16
+
+Thêm 100 tình huống tiếng Việt tổ hợp vào npm test. Kết quả 3 bài backend và 107 bài phân việc đạt. Không có mô hình thật. Tiếp theo sử dụng mẫu độc lập đã gắn nhãn để đánh giá sai số của phiên âm và LLM.
