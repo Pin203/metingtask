@@ -10,3 +10,11 @@
 | 6 | Feedback dành cho development | Có bước xem trước, loại dữ liệu nhạy cảm và xác nhận không có nút trong production. |
 
 Kế hoạch không tự khởi chạy. Chỉ kết nối hệ thống quản lý công việc thật khi có phép riêng. Không thay đổi repo khác.
+
+## Thứ tự triển khai sau #14
+
+1. Sửa phân công theo mẫu và đo tải 10 người cùng phát trên hai nhánh độc lập.
+2. Kiểm tra bằng chứng cho đề xuất AI, sau đó chuyển thẻ việc và điều khiển phòng sang React.
+3. Siết quyền phòng, đo lại media, thử 60 phút trên nhiều thiết bị trước khi phát hành. Mở rộng dần tới 20, 30, 50 người.
+4. Thiết kế quyền và thời hạn lưu trước khi thêm PostgreSQL riêng, Prisma, đăng nhập và lịch sử. Giữ lối vào cho khách.
+5. Kiểm thử tiếng Việt với mô hình thật và dữ liệu tổng hợp. Chỉ mô phỏng liên kết Kanban, không truy cập Fullstack.
