@@ -31,3 +31,7 @@ Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên P
 ## Cách cập nhật
 
 Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
+
+## feat/react-task-cards dựa trên #17
+
+TaskCards.tsx và app/page.tsx nhận dữ liệu từ tasks.js. React quản lý các trường, nút duyệt, xóa và bộ đếm, bản nháp tiếp tục phục vụ CSV và Kanban. npm run test:assignees đạt, gồm sửa người, sửa hạn, đọc CSV thực và kiểm tra AI giả lập. Chưa đồng bộ với dịch vụ thật. Tiếp theo kiểm tra luồng phòng sang trang phân công.

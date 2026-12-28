@@ -1,6 +1,6 @@
 import {extract} from './assignees';
 
-export function setupTasks(){
+export function setupTasks(render){
 
 function capture(stream, Recorder, finish, fail){
  const release=()=>stream.getTracks().forEach(t=>t.stop());
@@ -106,34 +106,28 @@ $('test').onclick=async()=>{
 let rows=[];
 const names=()=>[...new Set($('names').value.split(',').map(x=>x.trim()).filter(Boolean))].sort((a,b)=>b.length-a.length);
 const el=(tag,text='')=>{let node=document.createElement(tag);node.textContent=text;return node};
-function count(){$('count').textContent=rows.filter(r=>r.ok).length+'/'+rows.length+' đã duyệt'}
+const cardIds=new WeakMap();
+let nextId=0;
 function show(){
- count();let list=$('list');list.replaceChildren();
- if(!rows.length)list.append(el('p','Chưa có việc. Hãy thử biên bản mẫu hoặc thêm việc thủ công.'));
- rows.forEach((r,i)=>{
-  let card=el('article'),pair=el('div'),confirmBox=el('input');confirmBox.type='checkbox';confirmBox.checked=!!r.ok;
-  confirmBox.onchange=()=>{if(!r.task.trim()){confirmBox.checked=false;say('Điền công việc trước khi duyệt.')}r.ok=confirmBox.checked;count()};
-  for(let [key,caption] of [['task','Việc cần làm'],['person','Phụ trách'],['due','Hạn chót']]){
-   const label=el('label',caption),input=el('input');input.value=r[key];input.placeholder=key==='person'?'Chưa phân công':key==='due'?'Chưa rõ':'Nhập công việc';
-   input.oninput=()=>{r[key]=input.value;if(key==='person'){r.memberId='';card.querySelector('select').value=''}if(key==='due'){r.date='';card.querySelector('[type=date]').value=''}r.ok=false;confirmBox.checked=false;count()};label.append(input);(key==='task'?card:pair).append(label)
-  }
-  if(r.uncertain)card.append(el('p','Cần đối chiếu việc, người nhận và hạn với câu gốc trước khi duyệt.'));
-  if(r.heard && !r.person){
-   const review=el('div');
-   review.append(el('p','Nghe được “'+r.heard+'”. Xác nhận người phụ trách hoặc nhập tên bên dưới.'));
-   for(const name of r.options.filter(n=>names().includes(n))){
-    const pick=el('button','Chọn '+name);
-    pick.onclick=()=>{r.person=name;r.memberId='';r.ok=false;show()};
-    review.append(pick);
-   }
-   card.append(review);
-  }
-  const del=el('button','Xóa'),ok=el('label',' Duyệt việc này');ok.prepend(confirmBox);
-  del.onclick=()=>{rows.splice(i,1);show()};const nav=el('nav');nav.append(ok,del);
-  card.append(pair,fields(r),el('small',r.quote?'Trích dẫn · '+r.quote:'Thêm thủ công'),nav);list.append(card)
- })
+ const cards=rows.map(row=>{
+  if(!cardIds.has(row))cardIds.set(row,++nextId);
+  return {
+   id:cardIds.get(row), row:{...row},
+   patch(change){
+    if(change.ok&&!row.task.trim())return say('Điền công việc trước khi duyệt.');
+    Object.assign(row,{ok:false},change);
+    show();
+   },
+   remove(){rows=rows.filter(item=>item!==row);show()}
+  };
+ });
+ render({cards,members:ctx.members,names:names()});
 }
-$('add').onclick=()=>{rows.unshift({person:'',task:'',due:'',quote:''});show();$('list').querySelector('input').focus()};
+$('add').onclick=()=>{
+ rows.unshift({person:'',task:'',due:'',quote:''});
+ show();
+ requestAnimationFrame(()=>$('list').querySelector('input')?.focus());
+};
 const replace=()=>!rows.length||confirm('Thay danh sách công việc hiện có?');
 $('demo').onclick=()=>{
  if(($('source').value||rows.length)&&!confirm('Thay nội dung hiện tại bằng mẫu?'))return;
@@ -179,7 +173,6 @@ $('export').onclick=()=>{
  download('\uFEFF'+data.map(row=>row.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8','csv')
 };
 $('json').onclick=()=>download(JSON.stringify({title:$('title').value,people:names(),transcript:$('source').value,tasks:rows},null,2),'application/json','json');
-show();
 async function check(){
  const results=[];
  function verify(ok,label){if(!ok)throw Error(label);results.push(label)}
@@ -327,14 +320,6 @@ async function loadBoard(){
   if(api===fake)$('column').value='l';
   show();$('send').disabled=false
  }catch{if(v===serial)$('result').textContent='Không đọc được thành viên hoặc cột. Kiểm tra quyền truy cập.'}
-}
-function fields(r){
- const wrap=el('div'),a=el('label','Tài khoản nhận việc'),b=el('label','Ngày đã chốt'),person=el('select'),due=el('input');
- options(person,ctx.members.map(m=>({id:m.id,name:m.name+' · '+(m.email||m.id)})));
- person.value=r.memberId||'';due.type='date';due.value=r.date||'';
- person.onchange=()=>{r.memberId=person.value;r.ok=false;show()};
- due.onchange=()=>{r.date=due.value;r.ok=false;show()};
- a.append(person);b.append(due);wrap.append(a,b);return wrap
 }
 $('board').onchange=loadBoard;
 $('column').onchange=()=>{for(const r of rows)r.ok=false;show()};

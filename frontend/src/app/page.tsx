@@ -1,14 +1,16 @@
 'use client';
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {setupTasks} from '../tasks';
+import {TaskCards, type Review} from '../TaskCards';
 import './tasks.css';
 
 export default function TasksPage(){
+  const [review,setReview]=useState<Review>({cards:[],members:[],names:[]});
   const started = useRef(false);
   useEffect(()=>{
     if(started.current)return;
     started.current=true;
-    setupTasks();
+    setupTasks(setReview);
     document.getElementById('workspace')!.inert=false;
     document.body.dataset.tasks='ready';
   },[]);
@@ -29,10 +31,10 @@ export default function TasksPage(){
 <nav><button id="ai" className="primary">Phân tích AI</button><button id="rules">Tách theo mẫu</button></nav>
 <p><small>AI gửi biên bản và tên đến Ollama trên máy này. Tách theo mẫu không cần mạng. Nếu không bật chép lời, hãy nhập biên bản trước khi phân tích.</small></p>
 <details><summary>Kiểm tra thiết bị</summary><p><button id="test">Thử micro ảo · 2 giây</button></p><p id="testResult">Dùng luồng im lặng để thử bộ ghi, không mở micro thật.</p><button id="unit">Kiểm tra logic</button><p id="checks"></p></details>
-</section><section><h2>02　Công việc <span id="count"></span></h2>
+</section><section><h2>02　Công việc <span id="count">{review.cards.filter(c=>c.row.ok).length}/{review.cards.length} đã duyệt</span></h2>
 <nav><button id="add">+ Thêm việc</button><button id="export">Xuất CSV</button><button id="json">Lưu JSON</button></nav>
 <p><small>Đề xuất cần bạn duyệt. Không tự gửi hay giao việc cho người khác.</small></p>
-<div id="list"></div></section></main><section id="bridge" style={{margin:'18px 0'}}><h2>03　Chuyển việc sang Kanban</h2>
+<div id="list"><TaskCards {...review}/></div></section></main><section id="bridge" style={{margin:'18px 0'}}><h2>03　Chuyển việc sang Kanban</h2>
 <p id="mode">Chế độ thử · Dữ liệu mẫu trong bộ nhớ</p>
 <details id="connection"><summary>Kết nối API khi được phép</summary>
 <p>Chỉ dùng máy chủ bạn quản lý. Đăng nhập ở ứng dụng quản lý việc trước. Mã truy cập chỉ giữ trong bộ nhớ tab. Không lưu vào JSON hoặc gửi đến AI.</p>

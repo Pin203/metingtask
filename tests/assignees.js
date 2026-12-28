@@ -31,6 +31,18 @@ async function run(){
     await page.click('#rules');
     assert.deepEqual(await row(0),['gửi báo cáo','Lan','vào thứ 2']);
     assert.deepEqual(await row(1),['kiểm tra phần mềm','Minh','vào thứ 3']);
+    const approval=cards.first().getByRole('checkbox');
+    for(const input of [cards.first().getByLabel('Phụ trách'),cards.first().getByLabel('Hạn chót')]){
+      await approval.check();
+      await input.fill('đã sửa');
+      assert.equal(await approval.isChecked(),false);
+    }
+    await approval.check();
+    const download=page.waitForEvent('download');
+    await page.click('#export');
+    const csv=await require('node:fs/promises').readFile(await (await download).path(),'utf8');
+    assert.match(csv,/gửi báo cáo/);
+    assert.doesNotMatch(csv,/kiểm tra phần mềm/);
     page.once('dialog', dialog => dialog.accept());
     await page.fill('#names', 'Lan, Mai Lan');
     await page.fill('#source', 'Lan sẽ gửi thư vào thứ 2.');
