@@ -43,6 +43,32 @@ async function run(){
     assert.equal((await replay.json()).email,null);
     await login(a,accounts[0],false);
     await login(b,accounts[1],true);
+    const notes=(page,email,action,id)=>page.request.post(base+'/account/notes',{
+      headers:{origin:base},data:{email,action,id}
+    });
+    await a.fill('#title','Buổi thử');
+    await a.fill('#source','Nội dung mẫu riêng');
+    assert.deepEqual(await (await notes(a,accounts[0],'list')).json(),[]);
+    a.once('dialog',d=>d.accept());
+    await a.click('#history button:first-of-type');
+    await a.getByText('Đã lưu biên bản.',{exact:true}).waitFor();
+    const [note]=await (await notes(a,accounts[0],'list')).json();
+    assert.equal(note.title,'Buổi thử');
+    assert.deepEqual(await (await notes(b,accounts[1],'list')).json(),[]);
+    for(const action of ['read','delete']){
+      assert.equal((await notes(b,accounts[1],action,note.id)).status(),404);
+      assert.equal((await notes(b,accounts[0],action,note.id)).status(),400);
+    }
+    await a.reload();
+    await a.click('#account summary');
+    await a.getByText('Tải lịch sử',{exact:true}).click();
+    await a.getByRole('button',{name:/Buổi thử/}).click();
+    assert.equal(await a.textContent('#history article p'),'Nội dung mẫu riêng');
+    a.once('dialog',d=>d.accept());
+    await a.getByText('Xóa bản lưu',{exact:true}).click();
+    await a.getByText('Đã xóa bản lưu.',{exact:true}).waitFor();
+    assert.equal((await notes(a,accounts[0],'read',note.id)).status(),404);
+    console.log('Passed explicit save, cross-account denial, reload, read and delete');
     await db.query('UPDATE meting.sessions SET expires_at=now() WHERE account_id=(SELECT id FROM meting.accounts WHERE email=$1)',[accounts[0]]);
     assert.equal((await (await a.request.get(base+'/account/me')).json()).email,null);
     assert.equal((await (await b.request.get(base+'/account/me')).json()).email,accounts[1]);

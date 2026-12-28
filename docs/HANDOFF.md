@@ -32,3 +32,7 @@ backend/db, package.json, lockfile và README định nghĩa lưu trữ PostgreS
 ## feat/local-accounts dựa trên #23
 
 backend/src/accounts.ts, app.module.ts, frontend/src/Account.tsx và trang / thêm đăng ký, đăng nhập, đăng xuất cục bộ. npm run build, node tests/accounts.js đạt Chromium và PostgreSQL 17. Kiểm tra chặn origin khác, phiên cũ sau đăng xuất, hết hạn và cách ly hai phiên. Chỉ thử dữ liệu mẫu, chưa có xác minh email hay khôi phục. Tiếp theo lưu ghi chú có xác nhận.
+
+## feat/private-notes dựa trên #24
+
+backend/src/notes.ts và frontend/src/Notes.tsx chỉ lưu tiêu đề và văn bản theo xác nhận. Người dùng tải danh sách, xem, xóa bản riêng. npm run build, node tests/accounts.js và node tests/assignees.js đạt. Hai tài khoản Chromium trên PostgreSQL 17 riêng. B không đọc hoặc xóa được dữ liệu của A; A đọc lại sau tải trang và xóa thành công. Chưa có giới hạn dung lượng tài khoản, phân trang hay thu hồi dữ liệu trên thiết bị đã tải. Không bật ngoài môi trường thử.
