@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { WebSocket } from 'ws';
 
 interface Member {
@@ -12,6 +12,8 @@ interface Member {
 }
 
 interface Room {
+  codeHash?: Buffer;
+  attempts: number[];
   invite: string;
   expires: number;
   members: Map<string, Member>;
@@ -108,8 +110,19 @@ export function createHub(
         if(key && (!current || current.expires<=now()))return socket.close(4003,'expired');
         if (current?.locked || current?.recording || (current?.members.size ?? 0) >= 50)
           return socket.close(4001, 'busy');
+        const code=typeof m.code==='string'?m.code:'';
+        if(code && !/^[A-F0-9]{24}$/.test(code))return socket.close(4004,'invalid');
+        const digest=code?createHash('sha256').update(code).digest():undefined;
+        if(current?.codeHash){
+          current.attempts=current.attempts.filter(t=>now()-t<60000);
+          if(current.attempts.length>=12)return socket.close(4005,'busy');
+          if(!digest || !timingSafeEqual(digest,current.codeHash)){
+            current.attempts.push(now());
+            return socket.close(4004,'invalid');
+          }
+        }
         if (!current && rooms.size >= 100) return socket.close(4001, 'busy');
-        room = current || {invite:randomUUID(),expires:0,members:new Map(), host:me.id, channel:uuid(), recording:false, locked:false, moderated:m.moderated===true, queue:new Map()};
+        room = current || {codeHash:digest,attempts:[],invite:randomUUID(),expires:0,members:new Map(), host:me.id, channel:uuid(), recording:false, locked:false, moderated:m.moderated===true, queue:new Map()};
         if(!current)publishInvite(room);
         me.name = m.name.trim();
         me.mic = m.mic === true;
@@ -129,6 +142,7 @@ export function createHub(
           if(room.host!==me.id)return;
           rooms.delete(room.invite);
           room.invite=randomUUID();
+          room.attempts=[];
           publishInvite(room);
           const pending=[...room.queue.values()];
           room.queue.clear();

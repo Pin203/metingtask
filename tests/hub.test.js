@@ -6,7 +6,7 @@ function checks(createHub){
   const hub=createHub(()=>String(++n),(s,channel,id)=>{
     s.send(JSON.stringify({type:'welcome',channel,id}));
   },(channel,id)=>removed.push(id),()=>clock);
-  function join(key='a',moderated=false,override){
+  function join(key='a',moderated=false,override,code){
     const handlers={}, inbox=[];
     const socket={
       on:(k,f)=>handlers[k]=f, send:s=>inbox.push(JSON.parse(s)),
@@ -15,7 +15,7 @@ function checks(createHub){
       last:()=>inbox.at(-1),inbox
     };
     hub(socket);
-    socket.emit('join',{moderated,key:override ?? invites.get(key) ?? '',name:'Person '+n});
+    socket.emit('join',{moderated,code,key:override ?? invites.get(key) ?? '',name:'Person '+n});
     if(!invites.has(key) && inbox[0]?.type==='invite')invites.set(key,inbox[0].key);
     return socket;
   }
@@ -91,6 +91,14 @@ function checks(createHub){
   check(join('d',false,fresh).code===4003,'one hour boundary');
   peer.emit('chat',{text:'still here'});
   check(owner.last().text==='still here','expiry only affects admission');
+  const code='A'.repeat(24);
+  const protectedHost=join('e',true,'',code);
+  check(!JSON.stringify(protectedHost.inbox).includes(code),'no code in room data');
+  check(join('e').code===4004,'code before queue');
+  for(let i=0;i<11;i++)check(join('e',false,undefined,'B'.repeat(24)).code===4004,'wrong code');
+  check(join('e',false,undefined,code).code===4005,'rate limit');
+  clock+=60001;
+  check(join('e',false,undefined,code).last().type==='waiting','code still requires approval');
   return passed;
 }
 test('room policy',()=>checks(require('../backend/dist/hub').createHub));

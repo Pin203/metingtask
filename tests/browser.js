@@ -20,6 +20,7 @@ async function run(){
       assert.equal((await fetch(base+path)).status,404);
     }
     assert.equal((await fetch(base+'/room.html')).headers.get('x-frame-options'),'DENY');
+    let roomCode;
     async function enter(url,name,host){
       const ctx=await browser.newContext({permissions:['camera','microphone']});
       const page=await ctx.newPage();
@@ -43,7 +44,15 @@ async function run(){
       await page.check('#wantMic');
       assert.equal(await page.evaluate(()=>window.deviceRequests),0);
       await page.fill('#name',name);
-      if(!host)await page.check('#moderated');
+      if(!host){
+        await page.check('#moderated');
+        await page.check('#protect');
+        roomCode=await page.inputValue('#createdCode');
+        assert.equal(roomCode.length,24);
+      }else{
+        assert(!url.includes(roomCode));
+        await page.fill('#roomCode',roomCode);
+      }
       await page.click('#enter');
       if(host){
         await page.waitForSelector('#waiting');
