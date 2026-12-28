@@ -1,31 +1,53 @@
 'use client';
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useState} from 'react';
 import Lobby from '../../Lobby';
 import '../../../room.css';
 
-function Entrance(){
+type Controls = {
+  mic:boolean; cam:boolean; hasMic:boolean; hasCam:boolean; hand:boolean; sharing:boolean;
+};
+
+function useMeeting(){
   const [meeting,setMeeting]=useState<ReturnType<typeof import('../../meeting').setupMeeting>>();
-  const started=useRef(false);
+  const [controls,setControls]=useState<Controls>({
+    mic:false,cam:false,hasMic:false,hasCam:false,hand:false,sharing:false
+  });
   useEffect(()=>{
-    if(started.current)return;
-    started.current=true;
-    import('../../meeting').then(({setupMeeting})=>setMeeting(setupMeeting()))
-      .catch(()=>{document.getElementById('status')!.textContent='Không tải được phòng họp. Hãy tải lại trang.'});
+    let disposed=false;
+    let cleanup:(()=>void)|undefined;
+    import('../../meeting').then(({setupMeeting})=>{
+      if(disposed)return;
+      const session=setupMeeting((patch:Partial<Controls>)=>{
+        if(!disposed)setControls(previous=>({...previous,...patch}));
+      });
+      cleanup=session.dispose;
+      setMeeting(session);
+    }).catch(()=>{
+      if(!disposed)document.getElementById('status')!.textContent='Không tải được phòng họp. Hãy tải lại trang.';
+    });
+    return ()=>{disposed=true; cleanup?.()};
   },[]);
-  return meeting ? <Lobby meeting={meeting}/> : <p>Đang mở phòng…</p>;
+  return {meeting,controls};
 }
 
 export default function RoomPage(){
+  const {meeting,controls}=useMeeting();
   return <>
 
 <header><a href="/" target="_blank" rel="noopener">◉ metingtask</a><span id="status" role="status">Chưa kết nối</span></header>
 <main>
-<section id="lobby"><Entrance /></section>
+<section id="lobby">{meeting ? <Lobby meeting={meeting}/> : <p>Đang mở phòng…</p>}</section>
 <div id="meeting" hidden>
 <nav><button id="copy">Sao chép liên kết</button><span id="size"></span><span id="indicator" role="status"></span></nav>
 <div className="layout"><div>
 <nav><button id="prev">← Trước</button><span id="page"></span><button id="next">Sau →</button><button id="sound">Bật tiếng phòng</button></nav><div id="tiles"></div>
-<nav className="tools"><button id="mic"></button><button id="cam"></button><button id="screen">Chia sẻ màn hình</button><button id="hand" aria-pressed="false">Giơ tay</button><button id="leave" className="red">Rời phòng</button></nav>
+<nav className="tools">
+  <button id="mic" disabled={!controls.hasMic} onClick={()=>meeting?.toggle('audio')}>{controls.mic?'Tắt mic':'Bật mic'}</button>
+  <button id="cam" disabled={!controls.hasCam} onClick={()=>meeting?.toggle('video')}>{controls.cam?'Tắt hình':'Bật hình'}</button>
+  <button id="screen" onClick={()=>meeting?.screen()}>{controls.sharing?'Dừng chia sẻ':'Chia sẻ màn hình'}</button>
+  <button id="hand" aria-pressed={controls.hand} onClick={()=>meeting?.hand(!controls.hand)}>{controls.hand?'Hạ tay':'Giơ tay'}</button>
+  <button id="leave" className="red" onClick={()=>meeting?.dispose()}>Rời phòng</button>
+</nav>
 <section><strong>Ghi âm cuộc họp</strong>
 <p>Chủ phòng có thể lưu tiếng của cả nhóm trên máy khi tất cả đồng ý. Rút đồng ý sẽ dừng ghi. Không thu hình.</p>
 <label><input id="consent" type="checkbox" /> Tôi đồng ý cho ghi âm nhóm, thu riêng từng micro và phiên âm cục bộ</label>

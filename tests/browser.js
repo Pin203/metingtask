@@ -59,6 +59,14 @@ async function run(){
     await b.waitForSelector('#lockState:not(:empty)');
     await a.getByRole('button',{name:'Mở khóa phòng'}).click();
     await b.waitForSelector('#lockState:empty',{state:'attached'});
+    for(const id of ['mic','cam']){
+      const control=b.locator('#'+id);
+      const initial=await control.textContent();
+      await control.click();
+      await b.waitForFunction(({id,initial})=>document.getElementById(id).textContent!==initial,{id,initial});
+      await control.click();
+      await b.waitForFunction(({id,initial})=>document.getElementById(id).textContent===initial,{id,initial});
+    }
     await b.click('#hand');
     await a.waitForFunction(()=>document.querySelector('#people').textContent.includes('✋'));
     await b.fill('#text','Lan sẽ gửi báo cáo');

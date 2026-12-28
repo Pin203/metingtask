@@ -2,7 +2,7 @@ import * as LivekitClient from 'livekit-client';
 import subscriptions from '../subscriptions';
 import {transcribe} from '../voice';
 
-export function setupMeeting(){
+export function setupMeeting(update){
 const $=id=>document.getElementById(id);
 const peers=new Map(), names=new Set(), chat=[];
 let local, ws, me, room, display, audio, recorder, ended=false;
@@ -244,8 +244,7 @@ async function receive(m){
       (member.mic?'':' · Tắt mic')+(member.cam?'':' · Tắt hình')+(member.consent?' · Đồng ý ghi':''));
     if(member.id===me){
       $('consent').checked=member.consent;
-      $('hand').setAttribute('aria-pressed',String(!!member.hand));
-      $('hand').textContent=member.hand?'Hạ tay':'Giơ tay';
+      update({hand:member.hand});
     }
     else if(!peers.has(member.id)){
       const stream=new MediaStream();
@@ -282,16 +281,14 @@ function leave(reason){
 }
 function media(){
   const mic=!!track('audio')?.enabled, cam=!!track('video')?.enabled;
-  $('mic').textContent=mic?'Tắt mic':'Bật mic';
-  $('cam').textContent=cam?'Tắt hình':'Bật hình';
-  $('mic').disabled=!track('audio');
-  $('cam').disabled=!track('video');
+  update({mic,cam,hasMic:!!track('audio'),hasCam:!!track('video')});
   return {mic,cam};
 }
 async function joinRoom({name,audio,video}){
   if(ended)throw Error('Disconnected');
   try{
     local=video||audio?await navigator.mediaDevices.getUserMedia({video,audio}):new MediaStream();
+    if(ended)throw Error('Disconnected');
     tile(local,name+' · Bạn',true);
     ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/signal');
     ws.onopen=()=>send('join',{name,key,...media()});
@@ -306,12 +303,11 @@ async function joinRoom({name,audio,video}){
   }
 }
 
-for(const [id,kind] of [['mic','audio'],['cam','video']]){
-  $(id).onclick=()=>{
-    const t=track(kind);
-    t.enabled=!t.enabled;
-    send('media',media());
-  };
+function toggle(kind){
+  const t=track(kind);
+  if(!t || ended)return;
+  t.enabled=!t.enabled;
+  send('media',media());
 }
 async function share(next){
   if(display){
@@ -321,14 +317,14 @@ async function share(next){
   display=next;
   if(next && local.getVideoTracks()[0])local.getVideoTracks()[0].enabled=false;
   $('tiles').querySelector('video').srcObject=next?new MediaStream([next]):local;
-  $('screen').textContent=next?'Dừng chia sẻ':'Chia sẻ màn hình';
+  update({sharing:!!next});
   send('media',media());
   if(next){
     try{await call.localParticipant.publishTrack(next,{source:Track.Source.ScreenShare})}
     catch(e){next.stop();display=null;await share(null);throw e}
   }
 }
-$('screen').onclick=async()=>{
+async function screen(){
   try{
     if(display){await share(null);return}
     const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
@@ -338,7 +334,6 @@ $('screen').onclick=async()=>{
     await share(next);
   }catch{$('status').textContent='Chưa chia sẻ được màn hình.'}
 };
-$('hand').onclick=()=>send('hand',{value:$('hand').getAttribute('aria-pressed')!=='true'});
 $('lockRoom').onclick=()=>send('lock',{value:!room.locked});
 $('consent').onchange=e=>send('consent',{value:e.target.checked});
 $('record').onclick=async()=>{
@@ -368,8 +363,14 @@ $('tasks').onclick=()=>{
   tab.sessionStorage.setItem('meeting',JSON.stringify({source,names:[...names]}));
   tab.location.replace('/');
 };
-$('leave').onclick=()=>leave('Đã rời phòng.');
-window.addEventListener('pagehide',()=>leave('Đã rời phòng.'));
-
-return {invited,join:joinRoom};
+const dispose=()=>leave('Đã rời phòng.');
+window.addEventListener('pagehide',dispose);
+return {
+  invited,join:joinRoom,toggle,screen,
+  hand:value=>send('hand',{value}),
+  dispose(){
+    window.removeEventListener('pagehide',dispose);
+    dispose();
+  }
+};
 }

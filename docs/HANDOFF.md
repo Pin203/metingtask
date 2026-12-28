@@ -28,3 +28,7 @@ Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên P
 ## Cách cập nhật
 
 Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
+
+## refactor/meeting-hooks trên #20
+
+Hook useMeeting quản lý vòng đời và các nút mic, camera, chia sẻ, giơ tay, rời phòng. Giữ ghi âm và khóa phòng trong meeting.js. Lần đầu mất handler khóa khi chuyển nút, kiểm thử bắt được và đã khôi phục. npm test 6/6, npm run build và node tests/browser.js đạt cả hai URL, khóa phòng, đổi mic/camera, giơ tay, ghi và chuyển chủ. Chưa thử chia sẻ màn hình thật.
