@@ -13,6 +13,8 @@ async function run(){
       server.stdout.once('data',line=>resolve(String(line).trim().split(' ').pop()));
     });
     const launch=()=>chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+    const audioOnly=process.env.AUDIO_ONLY==='1';
+    const focus=!audioOnly && process.env.FOCUS_VIDEO==='1';
     const started=Date.now();
     const seconds=Number(process.env.MEETING_SECONDS || 60);
     assert(Number.isInteger(seconds) && seconds>=5);
@@ -31,17 +33,26 @@ async function run(){
       }
       await page.goto(url);
       await page.fill('#name','Peer'+index);
-      await page.check('#wantCam');
+      await page.setChecked('#wantCam',!audioOnly);
       await page.check('#wantMic');
       await page.click('#enter');
       await page.waitForSelector('#meeting');
+      if(focus)await page.check('#focusVideo');
       return page;
     }
     const host=await enter('http://127.0.0.1:'+port+'/room',0);
     const pages=[host];
     for(let i=1;i<10;i++) pages.push(await enter(host.url(),i));
-    // Each client receives nine microphones, with eight remote cameras per page.
-    async function checkMedia(page, visible=8){
+    if(focus){
+      // Distribute subscriptions so all ten cameras have a receiver.
+      for(const [i,p] of pages.entries()){
+        await p.waitForFunction(()=>document.querySelector('#size').textContent==='10/50');
+        await p.evaluate(n=>{
+          for(let j=0;j<n;j++)document.querySelector('#next').click();
+        },i===9?0:i);
+      }
+    }
+    async function checkMedia(page, visible=audioOnly?0:focus?1:8){
       await page.waitForFunction(count=>{
         const remote=[...document.querySelectorAll('video')].slice(1);
         return remote.length===9 &&
@@ -52,8 +63,9 @@ async function run(){
     const checkAll=()=>Promise.all(pages.map(p=>checkMedia(p)));
     await checkAll();
     console.log('10 publishers and receivers ready in ms',Date.now()-started);
+    console.log('Remote cameras per viewer',audioOnly?0:focus?1:8);
     await host.click('#next');
-    await checkMedia(host,1);
+    await checkMedia(host,audioOnly?0:1);
     await host.click('#prev');
     await checkMedia(host);
     // Each room broadcast can redraw checkboxes before our own acknowledgement.

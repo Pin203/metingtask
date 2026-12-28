@@ -36,3 +36,6 @@ Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đ�
 Thử giới hạn camera từ 8 người ở mức mục tiêu 160×120, tối đa 5 hình/giây. Trên máy 4 CPU với 10 người giả lập, bản nhóm 47,22/60,33 giây, khách 48,06 giây, chủ phòng 58,62 giây. Chạy SEPARATE_BROWSERS=1 node tests/load.js cho 10 trình duyệt riêng trên cùng máy, bản nhóm 42,66/60,50 giây và khách 42,60 giây. Cả hai lần không đạt. Tách tiến trình không đủ. Chưa đo trên nhiều thiết bị.
 Sau đo, tách điều chỉnh camera khỏi hàng đợi xử lý rút đồng ý và cảnh báo nếu đồng hồ AudioContext chậm hơn 10% sau 5 giây. Đây là dấu hiệu sớm, không bảo đảm độ dài file. Cần đo lại khi có nhiều máy trước khi chốt chất lượng và thử 60 phút.
 npm test đạt 6/6, npm run build và node tests/browser.js đạt với 2 phiên trên mã sau điều chỉnh.
+
+## feat/audio-priority dựa trên #19
+Thêm tùy chọn chỉ nhận một video mỗi trang và vẫn nghe cả phòng. npm run build đạt. FOCUS_VIDEO=1 node tests/load.js trên một máy 4 CPU với 10 phiên cùng phát, bản nhóm 50,28/60,03 giây, khách 52,68 giây. AUDIO_ONLY=1 node tests/load.js với 10 mic và không camera cho bản nhóm 31,38/60,13 giây. Cả hai không đạt, tắt video không đủ. Giữ mặc định 8 video và ngưỡng 90%. Tiếp theo thử bản dự phòng tại nguồn.

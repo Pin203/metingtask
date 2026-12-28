@@ -36,7 +36,13 @@ const track=kind=>kind==='video'&&display?display:local.getTracks().find(t=>t.ki
 const {Room,RoomEvent:E,Track}=LivekitClient;
 const call=new Room({dynacast:true});
 let page=0, pending, connected=false, mix, inputs=new Map();
-const pageSize=8;
+let pageSize=8;
+$('focusVideo').onchange=()=>{
+  const first=page*pageSize;
+  pageSize=$('focusVideo').checked?1:8;
+  page=Math.floor(first/pageSize);
+  refresh();
+};
 function ready(){
   return connected && room.members.every(m=>m.id===me ||
     (call.remoteParticipants.has(m.id) && (!m.mic || peers.get(m.id)?.stream.getAudioTracks().length)));
