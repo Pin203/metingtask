@@ -1,8 +1,8 @@
 'use client';
 import {useEffect, useRef, useState} from 'react';
 import {setupTasks} from '../tasks';
-import {TaskCards, type Review} from '../TaskCards';
 import './tasks.css';
+import {TaskCards, type Review} from '../TaskCards';
 
 export default function TasksPage(){
   const [review,setReview]=useState<Review>({cards:[],members:[],names:[]});
