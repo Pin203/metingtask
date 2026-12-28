@@ -9,6 +9,10 @@
 - Next.js xuất trang tĩnh ở / và /room. NestJS phục vụ cả liên kết /room.html cũ và WebSocket /signal. Xem [kiến trúc](ARCHITECTURE.md) khi cần. Trạng thái phòng ở RAM.
 - Mã điều khiển ở `frontend/src/meeting.js` và `frontend/src/tasks.js` vẫn cập nhật DOM trực tiếp. Không coi chuyển sang TypeScript là đã xong.
 
+## feat/meeting-lock từ main 8c16a89
+
+Khóa phòng ở backend/src/hub.ts và /room. Chỉ chủ phòng được đổi khóa, khóa tồn tại khi chuyển chủ và chặn người vào sau trên /signal. Không thu hồi vé LiveKit cũ. npm test 6/6 gồm kiểm tra khách, chuyển chủ và cách ly. npm run build và node tests/browser.js đạt với hai phiên Chromium. Tiếp theo kiểm tra phòng chờ và quyền mời.
+
 ## Bằng chứng và giới hạn
 
 Ở #14, Node 22.24.0, `npm test` đạt 6/6 gồm 3 ca mới trong `tests/assignees.test.mjs` (đã thêm vào package.json). `npm run test:assignees` build thành công và Chromium đạt trên / với `tests/assignees.js`. Đã kiểm tra hai hạn, câu gốc, gợi ý tên và chọn Mai Lan không tự duyệt. Giữ ca đảo thứ tự danh sách để phát hiện lỗi chọn tên đầu tiên. Không chạy lại cuộc gọi hay mô hình AI vì chỉ sửa quy tắc phân công.

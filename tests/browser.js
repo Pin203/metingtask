@@ -54,6 +54,11 @@ async function run(){
       const v=document.querySelectorAll('video')[1];
       return v?.videoWidth>0 && v.srcObject.getAudioTracks()[0]?.readyState==='live';
     });
+    assert(await b.isHidden('#lockRoom'));
+    await a.click('#lockRoom');
+    await b.waitForSelector('#lockState:not(:empty)');
+    await a.getByRole('button',{name:'Mở khóa phòng'}).click();
+    await b.waitForSelector('#lockState:empty',{state:'attached'});
     await b.click('#hand');
     await a.waitForFunction(()=>document.querySelector('#people').textContent.includes('✋'));
     await b.fill('#text','Lan sẽ gửi báo cáo');

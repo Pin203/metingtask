@@ -26,6 +26,13 @@ function checks(createHub){
   check(a.inbox[0].channel===b.inbox[0].channel && c.inbox[0].channel!==a.inbox[0].channel,'isolated SFU rooms');
   b.emit('chat',{text:' hi ',name:'Fake'});
   check(a.last().name==='Person 3' && a.last().text==='hi' && c.inbox.length===2,'room chat');
+  b.emit('lock',{value:true});
+  check(!a.last().locked,'guest cannot lock');
+  a.emit('lock',{value:true});
+  b.emit('lock',{value:false});
+  check(b.last().locked && join().code===4001 && !c.last().locked,'only host unlocks own room');
+  a.emit('lock',{value:false});
+  check(!b.last().locked,'host unlocks');
   b.emit('hand',{value:true});
   check(a.last().members[1].hand && !a.last().members[0].hand,'raise own hand');
   a.emit('consent',{value:true});
@@ -40,8 +47,11 @@ function checks(createHub){
   check(!a.last().recording && a.last().members.every(x=>!x.consent),'revoke resets everyone');
   for(const s of [a,b])s.emit('consent',{value:true});
   a.emit('record',{value:true});
+  a.emit('lock',{value:true});
   a.close();
   check(b.last().host==='3' && removed.includes('1') && !b.last().recording,'host departure');
+  check(b.last().locked && join().code===4001,'lock survives host transfer');
+  b.emit('lock',{value:false});
   for(let i=0;i<49;i++)join();
   check(b.last().members.length===50 && join().code===4001,'capacity');
   return passed;

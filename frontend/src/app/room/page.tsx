@@ -29,6 +29,10 @@ export default function RoomPage(){
 <section><strong>Ghi âm cuộc họp</strong>
 <p>Chủ phòng có thể lưu tiếng của cả nhóm trên máy khi tất cả đồng ý. Rút đồng ý sẽ dừng ghi. Không thu hình.</p>
 <label><input id="consent" type="checkbox" /> Tôi đồng ý cho ghi âm nhóm, thu riêng từng micro và phiên âm cục bộ</label>
+<nav>
+  <button id="lockRoom" hidden>Khóa phòng</button>
+  <span id="lockState" role="status"></span>
+</nav>
 <nav><label id="splitOption" hidden><input type="checkbox" id="split" /> Thu riêng từng micro (tốn thêm bộ nhớ)</label><button id="record" hidden>Ghi âm nhóm</button><span id="approval"></span></nav>
 </section></div>
 <aside><h2>Trong phòng</h2><div id="people"></div><h2>Trò chuyện</h2>

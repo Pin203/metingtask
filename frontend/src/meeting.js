@@ -252,6 +252,9 @@ async function receive(m){
       peers.set(member.id,{name:member.name,stream,fig:tile(stream,member.name)});
     }
   }
+  $('lockRoom').hidden=m.host!==me;
+  $('lockRoom').textContent=m.locked?'Mở khóa phòng':'Khóa phòng';
+  $('lockState').textContent=m.locked?'Phòng đã khóa · Người mới không thể vào.':'';
   $('approval').textContent=m.members.filter(x=>x.consent).length+'/'+m.members.length+' đồng ý';
   $('splitOption').hidden=$('record').hidden=m.host!==me;
   $('split').disabled=m.recording;
@@ -296,7 +299,7 @@ async function joinRoom({name,audio,video}){
     ws.onmessage=e=>{
       chain=chain.then(()=>receive(JSON.parse(e.data))).catch(()=>leave('Lỗi kết nối phòng.'));
     };
-    ws.onclose=e=>leave(e.code===4001?'Phòng đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
+    ws.onclose=e=>leave(e.code===4001?'Phòng đã khóa, đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
   }catch{
     local?.getTracks().forEach(t=>t.stop());
     throw Error('Unable to join');
@@ -336,6 +339,7 @@ $('screen').onclick=async()=>{
   }catch{$('status').textContent='Chưa chia sẻ được màn hình.'}
 };
 $('hand').onclick=()=>send('hand',{value:$('hand').getAttribute('aria-pressed')!=='true'});
+$('lockRoom').onclick=()=>send('lock',{value:!room.locked});
 $('consent').onchange=e=>send('consent',{value:e.target.checked});
 $('record').onclick=async()=>{
   if(room.recording){send('record',{value:false});return}

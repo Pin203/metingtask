@@ -15,6 +15,7 @@ interface Room {
   host: string;
   channel: string;
   recording: boolean;
+  locked: boolean;
 }
 
 export function createHub(
@@ -29,7 +30,7 @@ export function createHub(
   };
   function roster(room: Room) {
     broadcast(room, {
-      type: 'room', host: room.host, recording: room.recording,
+      type: 'room', host: room.host, locked: room.locked, recording: room.recording,
       members: Array.from(room.members.values(), ({id,name,mic,cam,consent,hand}) =>
         ({id,name,mic,cam,consent,hand}))
     });
@@ -68,10 +69,10 @@ export function createHub(
             !m.name.trim() || m.name.length > 48) return socket.close(1008);
         key = m.key;
         const current = rooms.get(key);
-        if (current?.recording || (current?.members.size ?? 0) >= 50)
+        if (current?.locked || current?.recording || (current?.members.size ?? 0) >= 50)
           return socket.close(4001, 'busy');
         if (!current && rooms.size >= 100) return socket.close(4001, 'busy');
-        room = current || {members:new Map(), host:me.id, channel:uuid(), recording:false};
+        room = current || {members:new Map(), host:me.id, channel:uuid(), recording:false, locked:false};
         rooms.set(key,room);
         me.name = m.name.trim();
         me.mic = m.mic === true;
@@ -98,6 +99,11 @@ export function createHub(
         case 'consent':
           me.consent = m.value === true;
           if (m.value !== true && room.recording) reset(room);
+          roster(room);
+          break;
+        case 'lock':
+          if (me.id !== room.host || typeof m.value !== 'boolean') return;
+          room.locked = m.value;
           roster(room);
           break;
         case 'record':
