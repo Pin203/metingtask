@@ -42,3 +42,6 @@ scripts/backup.sh xuất schema meting, tránh lưu phiên và mã tạm. bash t
 
 ## feat/email-verification trên #41
 mail.ts, VerifyEmail.tsx, Account.tsx và 001.sql thêm xác minh email sau đăng nhập. npm run build và CHROMIUM_PATH=/usr/bin/chromium node tests/accounts.js với PostgreSQL socket tạm đạt. Kiểm tra chéo tài khoản, dùng lại mã và trạng thái trong DB. Chạy khi build chưa xong thiếu giao diện, cần đợi build. Thư chỉ giả lập, tài khoản vẫn chỉ chạy localhost. Chưa xác minh gửi thư thật.
+
+## feat/password-recovery trên #42
+mail.ts, accounts.ts, ResetPassword.tsx và tests/accounts.js thử quên mật khẩu với tài khoản đã xác minh. Thu hồi phiên và mã cũ trong cùng giao dịch, kiểm tra lại mật khẩu trước khi cấp phiên để tránh đăng nhập đồng thời. npm run build và node tests/accounts.js đạt với PostgreSQL cục bộ, Chromium và hộp thư giả. Từ chối mã đã dùng và mật khẩu cũ, giữ phiên của tài khoản còn lại. Chưa thử gửi thư thật, không bật công khai.

@@ -16,7 +16,7 @@ function readSession(req:Request){
   if(!token)throw new UnauthorizedException();
   return digest(token);
 }
-function derive(password:string,salt:string){
+export function derive(password:string,salt:string){
   return new Promise<Buffer>((resolve,reject)=>{
     scrypt(password,salt,64,{N:131072,r:8,p:1,maxmem:192*1024*1024},
       (err,key)=>err?reject(err):resolve(key));
@@ -99,7 +99,11 @@ export class AccountController {
       }
       const token=randomBytes(32).toString('hex');
       await db.query('DELETE FROM meting.sessions WHERE expires_at<=now()');
-      await db.query("INSERT INTO meting.sessions(digest,account_id,expires_at) VALUES($1,$2,now()+interval '12 hours')",[digest(token),id]);
+      // Recheck the credential under a row lock in case reset raced scrypt.
+      const created=await db.query(`INSERT INTO meting.sessions(digest,account_id,expires_at)
+        SELECT $1,id,now()+interval '12 hours' FROM meting.accounts
+        WHERE id=$2 AND password_hash=$3 FOR UPDATE`,[digest(token),id,salt+':'+key.toString('hex')]);
+      if(!created.rowCount)throw new UnauthorizedException();
       res.cookie(cookie,token,{...options,maxAge:lifetime});
       return {email};
     }finally{this.busy--}

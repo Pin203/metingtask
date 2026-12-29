@@ -2,7 +2,7 @@ import {BadRequestException,Body,Controller,Header,HttpException,Post,Req,Servic
 import {randomBytes,createHash} from 'node:crypto';
 import {createTransport} from 'nodemailer';
 import type {Request} from 'express';
-import {Accounts,LocalOnly} from './accounts';
+import {Accounts,LocalOnly,derive} from './accounts';
 
 function hash(code:string){return createHash('sha256').update(code).digest()}
 
@@ -33,8 +33,8 @@ export class MailController {
     try{
       await createTransport({host,port:465,secure:true,auth:{user,pass},
         connectionTimeout:10000,socketTimeout:15000,disableFileAccess:true,disableUrlAccess:true})
-        .sendMail({from:user,to:{name:'',address:email},subject:'Xác minh email MetingTask',
-          text:'Mã xác minh email của bạn có hiệu lực 15 phút. Không chia sẻ mã này.\n'+code});
+        .sendMail({from:user,to:{name:'',address:email},subject:purpose==='reset'?'Đặt lại mật khẩu MetingTask':'Xác minh email MetingTask',
+          text:(purpose==='reset'?'Mã đặt lại mật khẩu':'Mã xác minh email')+' có hiệu lực 15 phút. Không chia sẻ mã này.\n'+code});
     }catch{
       await db.query('DELETE FROM meting.account_tokens WHERE digest=$1',[hash(code)]);
       throw new ServiceUnavailableException();
@@ -57,5 +57,49 @@ export class MailController {
       [id,hash(data.code)]);
     if(!result.rowCount)throw new BadRequestException();
     return {verified:true};
+  }
+
+  @Post('forgot')
+  @Header('Cache-Control','no-store')
+  async forgot(@Body() data:{email?:string}){
+    this.limit();
+    const email=typeof data?.email==='string'?data.email.trim().toLowerCase():'';
+    if(!email || email.length>254)throw new BadRequestException();
+    // Keep both the response and the wait independent of mailbox delivery.
+    void this.accounts.db.query('SELECT id FROM meting.accounts WHERE email=$1 AND verified_at IS NOT NULL',[email])
+      .then(({rows})=>rows.length?this.deliver(rows[0].id,email,'reset'):undefined)
+      .catch(()=>console.warn('Password recovery unavailable'));
+    return {ok:true};
+  }
+
+  private busy=false;
+  @Post('reset')
+  @Header('Cache-Control','no-store')
+  async reset(@Body() data:{code?:string,password?:string}){
+    this.limit();
+    const {code,password}=data||{};
+    if(typeof code!=='string'||!/^[a-f0-9]{48}$/.test(code)||
+       typeof password!=='string'||password.length<12||password.length>128)throw new BadRequestException();
+    if(this.busy)throw new ServiceUnavailableException();
+    this.busy=true;
+    try{
+      const salt=randomBytes(16).toString('hex');
+      const credential=salt+':'+(await derive(password,salt)).toString('hex');
+      const client=await this.accounts.db.connect();
+      try{
+        await client.query('BEGIN');
+        const {rows}=await client.query(`DELETE FROM meting.account_tokens
+          WHERE purpose='reset' AND digest=$1 AND expires_at>now() RETURNING account_id`,[hash(code)]);
+        if(!rows.length)throw new BadRequestException();
+        const id=rows[0].account_id;
+        const updated=await client.query('UPDATE meting.accounts SET password_hash=$1 WHERE id=$2 AND verified_at IS NOT NULL',[credential,id]);
+        if(!updated.rowCount)throw new BadRequestException();
+        await client.query('DELETE FROM meting.sessions WHERE account_id=$1',[id]);
+        await client.query('DELETE FROM meting.account_tokens WHERE account_id=$1',[id]);
+        await client.query('COMMIT');
+        return {ok:true};
+      }catch(error){await client.query('ROLLBACK');throw error}
+      finally{client.release()}
+    }finally{this.busy=false}
   }
 }

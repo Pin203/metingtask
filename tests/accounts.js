@@ -25,10 +25,10 @@ async function run(){
     async function login(page,email,register){
       await page.goto(base);
       await page.click('#account summary');
-      await page.fill('#account [name=email]',email);
-      await page.fill('#account [name=password]',password);
+      await page.fill('#account > form [name=email]',email);
+      await page.fill('#account > form [name=password]',password);
       if(register)await page.check('#account [type=checkbox]');
-      await page.click('#account button');
+      await page.click('#account > form button');
       await page.getByText('Đăng xuất',{exact:true}).waitFor({timeout:6000});
       assert.equal(await page.textContent('#account summary'),email);
     }
@@ -38,8 +38,8 @@ async function run(){
     assert(session.httpOnly && session.sameSite==='Strict');
     const denied=await a.request.post(base+'/account/logout',{headers:{origin:'https://example.invalid'},data:{}});
     assert.equal(denied.status(),403);
-    await a.click('#account button');
-    await a.waitForSelector('#account [name=email]');
+    await a.click('#account > form button');
+    await a.waitForSelector('#account > form [name=email]');
     const replay=await fetch(base+'/account/me',{headers:{cookie:session.name+'='+session.value}});
     assert.equal((await replay.json()).email,null);
     await login(a,accounts[0],false);
@@ -86,6 +86,28 @@ async function run(){
     await db.query('UPDATE meting.sessions SET expires_at=now() WHERE account_id=(SELECT id FROM meting.accounts WHERE email=$1)',[accounts[0]]);
     assert.equal((await (await a.request.get(base+'/account/me')).json()).email,null);
     assert.equal((await (await b.request.get(base+'/account/me')).json()).email,accounts[1]);
+    const post=(action,data)=>a.request.post(base+'/account/'+action,{headers:{origin:base},data});
+    const signIn=pass=>post('session',{email:accounts[0],password:pass,register:false});
+    assert.equal((await signIn(password)).status(),201);
+    const c=await browser.newPage();
+    await c.goto(base);
+    await c.click('#account summary');
+    await c.click('#recovery summary');
+    const nextMessage=once(server,'message',{signal:AbortSignal.timeout(10000)});
+    await c.fill('#recovery [name=email]',accounts[0]);
+    await c.getByText('Xin mã đặt lại',{exact:true}).click();
+    const [{code}]=await nextMessage;
+    const replacement=randomUUID();
+    await c.fill('#recovery [name=code]',code);
+    await c.fill('#recovery [name=password]',replacement);
+    await c.getByText('Đổi mật khẩu',{exact:true}).click();
+    await c.getByText(/Đã đổi mật khẩu/).waitFor();
+    assert.equal((await (await a.request.get(base+'/account/me')).json()).email,null);
+    assert.equal((await (await b.request.get(base+'/account/me')).json()).email,accounts[1]);
+    assert.equal((await post('reset',{code,password})).status(),400);
+    assert.equal((await signIn(password)).status(),401);
+    assert.equal((await signIn(replacement)).status(),201);
+    console.log('Passed verified email reset, revocation and replay denial');
     console.log('Passed registration, login, origin, logout and expiry');
   }finally{
     server.kill();
