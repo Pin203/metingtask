@@ -24,6 +24,10 @@ async function run(){
     async function enter(url,name){
       const ctx=await browser.newContext({permissions:['camera','microphone']});
       const page=await ctx.newPage();
+      if(process.env.WEAK_NETWORK==='1' && name==='Minh'){
+        await page.setViewportSize({width:390,height:844});
+        await require('./weak-network').watch(page);
+      }
       if(name==='Thử lại')await page.routeWebSocket('**/signal',client=>{
         const upstream=client.connectToServer();
         interrupt=async()=>{
@@ -63,6 +67,7 @@ async function run(){
       const v=document.querySelectorAll('video')[1];
       return v?.videoWidth>0 && v.srcObject.getAudioTracks()[0]?.readyState==='live';
     });
+    if(process.env.WEAK_NETWORK==='1')await require('./weak-network').exercise(b);
     await b.click('#hand');
     await a.waitForFunction(()=>document.querySelector('#people').textContent.includes('✋'));
     await b.fill('#text','Lan sẽ gửi báo cáo');

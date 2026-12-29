@@ -39,3 +39,6 @@ Với LiveKit cục bộ, chạy npm run test:browser. Chromium giả lập máy
 
 ### Phục hồi cục bộ
 Chạy npm run test:browser với LiveKit cục bộ. Kiểm tra không có cơ sở dữ liệu meeting-mic khi chưa bật lưu. Khách chọn thu dự phòng và lưu từng đoạn, tải lại khi đã lưu hai đoạn. Mở phòng khác trong cùng trình duyệt để kiểm tra danh sách trống. Quay lại liên kết cũ, tìm và giải mã âm thanh trước khi vào phòng. Xóa rồi tìm lại phải trống. Cần thử thêm khi bộ nhớ đầy, trên Safari, khi mất mạng và ghi dài.
+
+### Giả lập mạng yếu
+Dùng Chromium hỗ trợ RTCRtpScriptTransform, LiveKit cục bộ và WEAK_NETWORK=1 npm run test:browser. Khách Minh dùng khung 390×844, đặt trễ 180 ms, tải xuống 125000 byte/s, tải lên 90000 byte/s. Bộ thử loại một trong 20 khung âm thanh trước giải mã trong 12 giây, kiểm tra số khung đã loại, số gói nhận và năng lượng âm thanh tăng trong khi thử và sau khi bỏ giới hạn. Không đánh đồng mất khung tại trình duyệt với mất gói mạng thực tế. Chưa đo độ rõ lời thoại.

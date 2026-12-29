@@ -58,3 +58,6 @@ recovery.js giữ nguyên nguyên nhân lỗi khi ghi từ callback IndexedDB. t
 
 ## feat/signal-rejoin trên #36
 room/page.tsx và meeting.js thêm lựa chọn thử lại kết nối /signal khi mã đóng 1006, 1012, 1013, tối đa bốn lần (1, 2, 4, 8 giây), trừ lúc chia sẻ màn hình. Giữ biên bản và bản ghi trong tab, dừng ghi, hủy đồng ý, vào lại không có thiết bị. Cách giữ track cũ làm nút mic sai sau kết nối. Nay chỉ xin lại thiết bị khi bấm. npm run test:browser đạt, tests/browser.js mô phỏng 1012 qua Playwright, kiểm tra bật mic lại và hủy. Chưa thử rớt cả mạng, mất LiveKit hoàn toàn hay điện thoại. Khi tích hợp #32 cần giữ xử lý mã từ chối và không tự gửi lại mật mã.
+
+## test/weak-network trên #40
+tests/weak-network.js và tests/browser.js. CDP packetLoss không cho thấy gói mất ở WebRTC, do đó không dùng cờ này làm bằng chứng. Sau build, WEAK_NETWORK=1 node tests/browser.js đạt với Chromium 156. Nhận 595 gói, chủ động bỏ 29 khung trước giải mã, năng lượng âm thanh vẫn tăng. Chưa dùng điện thoại thật. Kiểm tra thêm Safari và mạng di động.
