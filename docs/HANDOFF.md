@@ -39,3 +39,6 @@ backend/src/notes.ts và frontend/src/Notes.tsx chỉ lưu tiêu đề và văn 
 
 ## test/pg-restore trên #25
 scripts/backup.sh xuất schema meting, tránh lưu phiên và mã tạm. bash tests/pg-drill.sh đạt trong PostgreSQL 16 cô lập không mạng, phục hồi biên bản đúng chủ và 0 phiên. Phải kiểm tra phục hồi thay vì chỉ đọc danh sách tệp. Chưa có lịch tự động hay kho lưu mã hóa chính thức. Xem TESTING.
+
+## feat/email-verification trên #41
+mail.ts, VerifyEmail.tsx, Account.tsx và 001.sql thêm xác minh email sau đăng nhập. npm run build và CHROMIUM_PATH=/usr/bin/chromium node tests/accounts.js với PostgreSQL socket tạm đạt. Kiểm tra chéo tài khoản, dùng lại mã và trạng thái trong DB. Chạy khi build chưa xong thiếu giao diện, cần đợi build. Thư chỉ giả lập, tài khoản vẫn chỉ chạy localhost. Chưa xác minh gửi thư thật.

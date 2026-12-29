@@ -1,3 +1,4 @@
+import {VerifyEmail} from './VerifyEmail';
 import {Notes} from './Notes';
 import {useEffect,useState,type FormEvent} from 'react';
 
@@ -48,6 +49,7 @@ export function Account(){
       <button disabled={busy}>{email?'Đăng xuất':register?'Đăng ký':'Đăng nhập'}</button>
       <p role="status">{message}</p>
     </form>
+    {email && <VerifyEmail key={email}/>}
     {email && <Notes key={email} email={email}/>}
   </details>;
 }

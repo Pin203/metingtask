@@ -13,7 +13,8 @@ async function run(){
   await db.connect();
   const accounts=[randomUUID()+'@example.invalid',randomUUID()+'@example.invalid'];
   const password=randomUUID();
-  const server=fork(require.resolve('../backend/dist/main'),[],{silent:true,env:{...process.env,
+  const server=fork(require.resolve('../backend/dist/main'),[],{silent:true,execArgv:['-r',require.resolve('./mailbox')],env:{...process.env,
+    METING_SMTP_HOST:'mail.invalid',METING_SMTP_USER:'test@example.invalid',METING_SMTP_PASSWORD:'dummy',
     HOST:'127.0.0.1',PORT:'0',METING_LOCAL_ACCOUNTS:'1',NODE_ENV:'test',
     LIVEKIT_URL:'ws://127.0.0.1:7880',LIVEKIT_API_KEY:'test',LIVEKIT_API_SECRET:'test'}});
   let browser;
@@ -43,6 +44,19 @@ async function run(){
     assert.equal((await replay.json()).email,null);
     await login(a,accounts[0],false);
     await login(b,accounts[1],true);
+    const mail=once(server,'message',{signal:AbortSignal.timeout(10000)});
+    await a.click('#verification summary');
+    await a.getByText('Gửi mã xác minh',{exact:true}).click();
+    const [message]=await mail;
+    assert.equal(message.email,accounts[0]);
+    assert.match(message.code,/^[a-f0-9]{48}$/);
+    const verify=page=>page.request.post(base+'/account/verify',{headers:{origin:base},data:{code:message.code}});
+    assert.equal((await verify(b)).status(),400);
+    await a.fill('#verification input',message.code);
+    await a.getByText('Xác nhận mã',{exact:true}).click();
+    await a.getByText('Đã xác minh email.',{exact:true}).waitFor();
+    assert.equal((await verify(a)).status(),400);
+    assert.equal((await db.query('SELECT id FROM meting.accounts WHERE email=$1 AND verified_at IS NOT NULL',[accounts[0]])).rowCount,1);
     const notes=(page,email,action,id)=>page.request.post(base+'/account/notes',{
       headers:{origin:base},data:{email,action,id}
     });

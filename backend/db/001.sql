@@ -21,4 +21,13 @@ CREATE TABLE IF NOT EXISTS meting.notes (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS note_owner ON meting.notes(account_id,created_at DESC);
+ALTER TABLE meting.accounts ADD COLUMN IF NOT EXISTS verified_at timestamptz;
+CREATE TABLE IF NOT EXISTS meting.account_tokens (
+  account_id uuid NOT NULL REFERENCES meting.accounts ON DELETE CASCADE,
+  purpose text NOT NULL CHECK(purpose IN ('verify','reset')),
+  digest bytea NOT NULL UNIQUE CHECK(octet_length(digest)=32),
+  expires_at timestamptz NOT NULL,
+  sent_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(account_id,purpose)
+);
 COMMIT;
