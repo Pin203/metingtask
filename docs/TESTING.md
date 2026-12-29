@@ -39,3 +39,19 @@ Với LiveKit cục bộ, chạy npm run test:browser. Chromium giả lập máy
 
 ### Phục hồi cục bộ
 Chạy npm run test:browser với LiveKit cục bộ. Kiểm tra không có cơ sở dữ liệu meeting-mic khi chưa bật lưu. Khách chọn thu dự phòng và lưu từng đoạn, tải lại khi đã lưu hai đoạn. Mở phòng khác trong cùng trình duyệt để kiểm tra danh sách trống. Quay lại liên kết cũ, tìm và giải mã âm thanh trước khi vào phòng. Xóa rồi tìm lại phải trống. Cần thử thêm khi bộ nhớ đầy, trên Safari, khi mất mạng và ghi dài.
+
+### Hai lần thử 10 người trong một giờ
+
+Chromium dùng thiết bị giả trên cùng máy 4 CPU với LiveKit cục bộ. Mỗi người phát mic và camera, nhận chín nguồn âm thanh và xem một camera từ xa. Chạy sau build bằng `FOCUS_VIDEO=1 MIC_BACKUP=1 MEETING_SECONDS=3600 node tests/load.js`. Chủ phòng thu nhóm và 10 mic riêng, 9 khách chọn thu dự phòng. Chưa bật lưu IndexedDB trong bài tải này.
+
+| Thời lượng (giây) | decddb3, có tác vụ khác cùng máy | 0441c50, không build song song |
+| --- | ---: | ---: |
+| Cửa sổ đo | 3600,014 | 3600,015 |
+| Bản nhóm | 3556,26 | 3594,48 |
+| Mic chủ phòng | 3588,24 | 3597,60 |
+| 9 mic từ xa | 3568,02 | 3594,72 |
+| 9 dự phòng | 3584,94–3588,06 | 3597,54–3597,78 |
+
+Mỗi lần có đủ 20 tệp, có tín hiệu và vượt ngưỡng 90%. Lần hai đồng hồ âm thanh báo trễ 5,9 giây. Quét toàn bộ mẫu giải mã mono 16 kHz cho thấy khoảng liên tục có biên độ tuyệt đối không quá 0,001 dài nhất 0,34725 giây trong 20 tệp, riêng bản nhóm 0,09694 giây. Lần đầu chưa quét toàn bộ. Phiên điều khiển cloud gián đoạn ở lần hai, xác nhận tiến trình vẫn chạy và kiểm tra lại đủ 20 kết quả sau khi hoàn tất.
+
+Chênh lệch giữa đồng hồ và tệp không cho biết chính xác lời nào bị thiếu. Hai lần thử có tải nền khác nhau. Cảnh báo chỉ phát hiện trễ, chưa chứng minh nguyên nhân hoặc sửa được độ lệch. Trước khi phát hành cần đo bằng âm thanh đánh dấu theo thời gian trên thiết bị riêng qua mạng thực.
