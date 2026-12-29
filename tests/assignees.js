@@ -12,7 +12,7 @@ async function run(){
     const [message]=await once(server.stdout,'data',{signal:AbortSignal.timeout(10000)});
     await page.goto('http://127.0.0.1:'+String(message).trim().split(' ').pop());
     await page.waitForSelector('body[data-tasks=ready]');
-    await page.locator('details').first().locator('summary').click();
+    await page.locator('details').filter({has:page.locator('#unit')}).locator('summary').click();
     await page.click('#unit');
     await page.waitForFunction(()=>document.querySelector('#checks').textContent.includes('kiểm tra đạt'));
     await page.fill('#names','Lan, Minh');
