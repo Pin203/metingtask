@@ -36,3 +36,6 @@ backend/src/accounts.ts, app.module.ts, frontend/src/Account.tsx và trang / th�
 ## feat/private-notes dựa trên #24
 
 backend/src/notes.ts và frontend/src/Notes.tsx chỉ lưu tiêu đề và văn bản theo xác nhận. Người dùng tải danh sách, xem, xóa bản riêng. npm run build, node tests/accounts.js và node tests/assignees.js đạt. Hai tài khoản Chromium trên PostgreSQL 17 riêng. B không đọc hoặc xóa được dữ liệu của A; A đọc lại sau tải trang và xóa thành công. Chưa có giới hạn dung lượng tài khoản, phân trang hay thu hồi dữ liệu trên thiết bị đã tải. Không bật ngoài môi trường thử.
+
+## test/pg-restore trên #25
+scripts/backup.sh xuất schema meting, tránh lưu phiên và mã tạm. bash tests/pg-drill.sh đạt trong PostgreSQL 16 cô lập không mạng, phục hồi biên bản đúng chủ và 0 phiên. Phải kiểm tra phục hồi thay vì chỉ đọc danh sách tệp. Chưa có lịch tự động hay kho lưu mã hóa chính thức. Xem TESTING.
