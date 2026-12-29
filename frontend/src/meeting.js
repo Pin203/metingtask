@@ -182,7 +182,9 @@ for(const event of [E.ParticipantConnected,E.ParticipantDisconnected,E.TrackPubl
   E.TrackUnpublished,E.TrackSubscribed,E.TrackUnsubscribed]){
   call.on(event,()=>queueMicrotask(refresh));
 }
-call.on(E.Disconnected,()=>leave('Đã mất kết nối LiveKit.'));
+let retrying=false, attempt=0, retryTimer;
+const reopen=new Set();
+call.on(E.Disconnected,()=>{if(!retrying)leave('Đã mất kết nối LiveKit.')});
 call.on(E.Reconnecting,()=>{
   connected=false;
   stop();
@@ -322,6 +324,8 @@ async function receive(m){
   }
   if(!m.recording)timeline=null;
   room=m;
+  attempt=0;
+  $('retry').hidden=true;
   if(!m.recording)stop();
   adjustCamera(m.members.length);
   $('lobby').hidden=true;
@@ -372,6 +376,8 @@ async function receive(m){
 function leave(reason){
   if(ended)return;
   ended=true;
+  clearTimeout(retryTimer);
+  $('retry').hidden=true;
   stop();
   audio?.close();
   display?.stop();
@@ -386,19 +392,46 @@ function media(){
   const mic=!!track('audio')?.enabled, cam=!!track('video')?.enabled;
   $('mic').textContent=mic?'Tắt mic':'Bật mic';
   $('cam').textContent=cam?'Tắt hình':'Bật hình';
-  $('mic').disabled=!track('audio');
-  $('cam').disabled=!track('video');
+  $('mic').disabled=!track('audio') && !reopen.has('audio');
+  $('cam').disabled=!track('video') && !reopen.has('video');
   return {mic,cam};
 }
-async function joinRoom({name,audio,video}){
-  if(ended)throw Error('Disconnected');
-  try{
-    local=video||audio?await navigator.mediaDevices.getUserMedia({video,audio}):new MediaStream();
-    tile(local,name+' · Bạn',true);
-    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/signal');
-    ws.onopen=()=>send('join',{name,key,...media()});
+$('cancelRetry').onclick=()=>leave('Đã hủy kết nối lại.');
+async function retrySignal(name){
+  retrying=true;
+  $('meeting').hidden=true;
+  $('retry').hidden=false;
+  $('status').textContent='Đang kết nối lại. Mic và camera đã tắt.';
+  stop();
+  $('consent').checked=$('backup').checked=$('persistGroup').checked=false;
+  resetSave();
+  for(const t of local.getTracks()){
+    reopen.add(t.kind);
+    t.stop();
+  }
+  local=new MediaStream();
+  display?.stop();
+  display=null;
+  $('screen').textContent='Chia sẻ màn hình';
+  $('tiles').querySelector('video').srcObject=local;
+  for(const peer of peers.values())peer.fig.remove();
+  peers.clear();
+  room=pending=me=timeline=null;
+  connected=false;
+  await call.disconnect();
+  if(ended)return;
+  retrying=false;
+  retryTimer=setTimeout(()=>{
+    if(ended)return;
+    try{openSignal(name)}catch{leave('Không thể mở kết nối.')}
+  },1000*2**attempt++);
+}
+function openSignal(name){
+    const socket=ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/signal');
+    ws.onopen=()=>!ended && socket===ws && send('join',{name,key,...media()});
     let chain=Promise.resolve();
     ws.onmessage=e=>{
+      if(ended || ws!==socket)return;
       // Estimate the server start on this device before queued UI work runs.
       const received=performance.now();
       const message=JSON.parse(e.data);
@@ -409,9 +442,23 @@ async function joinRoom({name,audio,video}){
         }
         return;
       }
-      chain=chain.then(()=>receive(message)).catch(()=>leave('Lỗi kết nối phòng.'));
+      chain=chain.then(()=>socket===ws && receive(message)).catch(()=>leave('Lỗi kết nối phòng.'));
     };
-    ws.onclose=e=>leave(e.code===4001?'Phòng đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
+    socket.onclose=e=>{
+      if(ended || ws!==socket)return;
+      if([1006,1012,1013].includes(e.code) && (room || attempt) && attempt<4 &&
+         $('autoRetry').checked && !display){
+        ws=null;
+        retrySignal(name).catch(()=>leave('Không thể kết nối lại.'));
+      }else leave(e.code===4001?'Phòng đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
+    };
+}
+async function joinRoom({name,audio,video}){
+  if(ended)throw Error('Disconnected');
+  try{
+    local=video||audio?await navigator.mediaDevices.getUserMedia({video,audio}):new MediaStream();
+    tile(local,name+' · Bạn',true);
+    openSignal(name);
   }catch{
     local?.getTracks().forEach(t=>t.stop());
     throw Error('Unable to join');
@@ -419,9 +466,28 @@ async function joinRoom({name,audio,video}){
 }
 
 for(const [id,kind] of [['mic','audio'],['cam','video']]){
-  $(id).onclick=()=>{
+  $(id).onclick=async()=>{
     const t=track(kind);
-    t.enabled=!t.enabled;
+    if(!t && reopen.has(kind)){
+      const stream=local;
+      let next;
+      $(id).disabled=true;
+      try{
+        [next]=(await navigator.mediaDevices.getUserMedia({[kind]:true})).getTracks();
+        if(ended || stream!==local || track(kind)){next.stop();return}
+        stream.addTrack(next);
+        await call.localParticipant.publishTrack(next,{
+          source:kind==='audio'?Track.Source.Microphone:Track.Source.Camera,
+          simulcast:true
+        });
+        if(ended || stream!==local){next.stop();return}
+        reopen.delete(kind);
+        if(kind==='audio')$('backupOption').hidden=room.host===me;
+      }catch{
+        if(next){next.stop();stream.removeTrack(next)}
+        $('status').textContent='Không mở được thiết bị. Hãy kiểm tra quyền truy cập.';
+      }finally{media()}
+    }else if(t)t.enabled=!t.enabled;
     send('media',media());
   };
 }
@@ -445,7 +511,7 @@ $('screen').onclick=async()=>{
     if(display){await share(null);return}
     const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
     const next=stream.getVideoTracks()[0];
-    if(ended)return next.stop();
+    if(ended || !room)return next.stop();
     next.onended=()=>share(null);
     await share(next);
   }catch{$('status').textContent='Chưa chia sẻ được màn hình.'}

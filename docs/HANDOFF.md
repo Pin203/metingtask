@@ -55,3 +55,6 @@ Chủ phòng có thể bật lưu bản nhóm theo đoạn. Tắt khi kết thú
 
 ## fix/storage-quota trên #35
 recovery.js giữ nguyên nguyên nhân lỗi khi ghi từ callback IndexedDB. tests/browser.js mô phỏng QuotaExceededError ở đoạn thứ hai. Lần đầu mất mã lỗi trong callback, sau sửa npm run test:browser đạt. Kiểm tra cảnh báo, một đoạn còn lưu và giải mã bản dài hơn trong RAM. Chưa thử ổ đĩa đầy thật. Không đóng tab trước khi tải tệp.
+
+## feat/signal-rejoin trên #36
+room/page.tsx và meeting.js thêm lựa chọn thử lại kết nối /signal khi mã đóng 1006, 1012, 1013, tối đa bốn lần (1, 2, 4, 8 giây), trừ lúc chia sẻ màn hình. Giữ biên bản và bản ghi trong tab, dừng ghi, hủy đồng ý, vào lại không có thiết bị. Cách giữ track cũ làm nút mic sai sau kết nối. Nay chỉ xin lại thiết bị khi bấm. npm run test:browser đạt, tests/browser.js mô phỏng 1012 qua Playwright, kiểm tra bật mic lại và hủy. Chưa thử rớt cả mạng, mất LiveKit hoàn toàn hay điện thoại. Khi tích hợp #32 cần giữ xử lý mã từ chối và không tự gửi lại mật mã.

@@ -28,7 +28,9 @@ export default function RoomPage(){
 </details>
 <p id="saveStatus" role="status"></p>
 <section id="lobby"><Entrance /></section>
+<div id="retry" hidden><button id="cancelRetry">Hủy kết nối lại</button></div>
 <div id="meeting" hidden>
+<label><input type="checkbox" id="autoRetry" /> Tự vào lại khi đứt kết nối phòng. Mic và camera sẽ tắt, ghi âm cần đồng ý lại và quyền chủ phòng có thể thay đổi.</label>
 <nav><button id="copy">Sao chép liên kết</button><span id="size"></span><span id="indicator" role="status"></span></nav>
 <div className="layout"><div>
 <label><input id="focusVideo" type="checkbox" /> Ưu tiên âm thanh · Xem từng camera, vẫn nghe cả phòng</label>

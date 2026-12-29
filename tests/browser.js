@@ -20,9 +20,18 @@ async function run(){
       assert.equal((await fetch(base+path)).status,404);
     }
     assert.equal((await fetch(base+'/room.html')).headers.get('x-frame-options'),'DENY');
+    let interrupt;
     async function enter(url,name){
       const ctx=await browser.newContext({permissions:['camera','microphone']});
       const page=await ctx.newPage();
+      if(name==='Thử lại')await page.routeWebSocket('**/signal',client=>{
+        const upstream=client.connectToServer();
+        interrupt=async()=>{
+          await upstream.close();
+          await client.close({code:1012,reason:'test restart'});
+        };
+        upstream.onClose(()=>{});
+      });
       await page.addInitScript(()=>{
         const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
         window.deviceRequests=0;
@@ -199,6 +208,30 @@ async function run(){
     await c.click('#recover');
     await c.waitForFunction(()=>document.querySelector('#savedAudio').textContent.includes('Chưa có'));
     console.log('Recovered seconds after reload',duration);
+    const d=await enter(base+'/room','Thử lại');
+    await d.check('#autoRetry');
+    await d.check('#consent');
+    await d.click('#record');
+    await d.waitForSelector('#indicator:not(:empty)');
+    await d.waitForTimeout(1300);
+    await interrupt();
+    await d.waitForSelector('#retry');
+    await d.waitForSelector('#meeting');
+    await d.waitForSelector('#downloads a');
+    assert(!await d.isChecked('#consent'));
+    assert.equal(await d.textContent('#indicator'),'');
+    assert.equal(await d.textContent('#mic'),'Bật mic');
+    assert.equal(await d.textContent('#cam'),'Bật hình');
+    assert.equal(await d.evaluate(()=>window.deviceRequests),1);
+    assert.equal(await d.locator('#tiles video').first().evaluate(v=>v.srcObject.getTracks().length),0);
+    await d.click('#mic');
+    await d.getByRole('button',{name:'Tắt mic',exact:true}).waitFor();
+    assert.equal(await d.evaluate(()=>window.deviceRequests),2);
+    assert.equal(await d.textContent('#mic'),'Tắt mic');
+    await interrupt();
+    await d.click('#cancelRetry');
+    await d.waitForTimeout(1500);
+    assert(await d.isHidden('#meeting'));
     console.log('Passed two-peer call, consent, download, notes, host transfer');
   }finally{server.kill();await browser?.close()}
 }
