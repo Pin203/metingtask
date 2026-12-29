@@ -19,6 +19,7 @@ Dựa trên #22. Chủ phòng tùy chọn bật khi tạo phòng. Giới hạn 2
 Dựa trên #30. Mã do máy chủ cấp, không tự tạo lại phòng từ liên kết hết hạn. Khách đang họp không bị đẩy ra khi đổi mã. Chỉ giữ trạng thái trong RAM, khởi động lại làm mất phòng. npm test đạt 6/6, npm run build và node tests/browser.js đạt với thiết bị giả trên 2 Chromium. Chưa thử trên điện thoại thật.
 
 ## feat/room-passcode từ feat/invite-expiry
+Nhập sai trước đây làm đóng sảnh. Sau sửa, thử lại giữ tên, chưa yêu cầu thiết bị. node tests/browser.js đạt trên bản tạm gồm #16–#32 với khách Chromium kích thước 390×844. Chưa kiểm chứng điện thoại thật.
 
 Dựa trên #31. Mã 96 bit tùy chọn, gửi riêng với liên kết và kiểm tra trước phòng chờ. Backend chỉ giữ bản băm. Giới hạn chung cả phòng, nếu bị chặn nhầm chủ phòng có thể đổi liên kết. npm test đạt 6/6, npm run build và node tests/browser.js đạt với thiết bị giả trên 2 Chromium. Chưa thử trên điện thoại thật.
 
