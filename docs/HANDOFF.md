@@ -9,12 +9,19 @@
 - Next.js xuất trang tĩnh ở / và /room. NestJS phục vụ cả liên kết /room.html cũ và WebSocket /signal. Xem [kiến trúc](ARCHITECTURE.md) khi cần. Trạng thái phòng ở RAM.
 - Mã điều khiển ở `frontend/src/meeting.js` và `frontend/src/tasks.js` vẫn cập nhật DOM trực tiếp. Không coi chuyển sang TypeScript là đã xong.
 
-
 ## fix/ai-validation từ main 8c16a89
 
 #14 và #15 đã vào main. frontend/src/tasks.js yêu cầu cụm hành động nguyên văn, giữ trống người và hạn khi không đối chiếu được bằng bộ tách theo mẫu. Đổi lại một số cách diễn giải đúng cũng bị loại. Đây là kiểm tra văn bản, chưa xác minh được ý nghĩa hay mọi lần đổi ý. Luôn duyệt thủ công.
 
 Chạy npm run test:assignees đạt với Chromium và phản hồi Ollama giả lập trong tests/assignees.js. Câu đúng kèm việc bịa bị lọc, giữ danh sách cũ nếu mọi đề xuất đều bị loại. Tiếp theo đo với mô hình thật và dữ liệu tổng hợp.
+
+## feat/react-task-cards dựa trên #17
+
+TaskCards.tsx và app/page.tsx nhận dữ liệu từ tasks.js. React quản lý các trường, nút duyệt, xóa và bộ đếm, bản nháp tiếp tục phục vụ CSV và Kanban. npm run test:assignees đạt, gồm sửa người, sửa hạn, đọc CSV thực và kiểm tra AI giả lập. Chưa đồng bộ với dịch vụ thật. Tiếp theo kiểm tra luồng phòng sang trang phân công.
+
+## feat/kanban-sandbox dựa trên #21
+
+Trang / và tasks.js chỉ mô phỏng Kanban trong tab. Gỡ biểu mẫu URL, token và đường gửi tới máy chủ tùy ý. npm run test:assignees đạt. tests/assignees.js quan sát không có yêu cầu mạng khi liên kết mẫu, tạo, gửi lặp, ngắt. Thẻ mô phỏng mất khi ngắt hoặc tải lại. Chưa có đồng bộ thật và không truy cập Fullstack.
 
 ## Bằng chứng và giới hạn
 
@@ -31,11 +38,3 @@ Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên P
 ## Cách cập nhật
 
 Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
-
-## feat/react-task-cards dựa trên #17
-
-TaskCards.tsx và app/page.tsx nhận dữ liệu từ tasks.js. React quản lý các trường, nút duyệt, xóa và bộ đếm, bản nháp tiếp tục phục vụ CSV và Kanban. npm run test:assignees đạt, gồm sửa người, sửa hạn, đọc CSV thực và kiểm tra AI giả lập. Chưa đồng bộ với dịch vụ thật. Tiếp theo kiểm tra luồng phòng sang trang phân công.
-
-## feat/kanban-sandbox dựa trên #21
-
-Trang / và tasks.js chỉ mô phỏng Kanban trong tab. Gỡ biểu mẫu URL, token và đường gửi tới máy chủ tùy ý. npm run test:assignees đạt. tests/assignees.js quan sát không có yêu cầu mạng khi liên kết mẫu, tạo, gửi lặp, ngắt. Thẻ mô phỏng mất khi ngắt hoặc tải lại. Chưa có đồng bộ thật và không truy cập Fullstack.
