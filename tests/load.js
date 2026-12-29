@@ -90,6 +90,7 @@ async function run(){
     const failed=[];
     await pages[9].uncheck('#consent');
     await host.waitForFunction(()=>document.querySelectorAll('#downloads a').length===11);
+    console.log('Audio clock warning (seconds)',await host.locator('#downloads [data-lag]').evaluateAll(rows=>rows.map(row=>row.dataset.lag)));
     const checks=['Bản ghi nhóm',...pages.map((_,i)=>'Peer'+i+' ·')].map(label=>({page:host,label}));
     if(backup)for(const page of pages.slice(1))checks.push({page,label:'Micro của tôi'});
     for(const [i,{page,label}] of checks.entries()){
@@ -99,11 +100,17 @@ async function run(){
         const ctx=new OfflineAudioContext(1,1,16000);
         const bytes=data.byteLength; // decodeAudioData detaches the input buffer.
         const buffer=await ctx.decodeAudioData(data);
-        return {seconds:buffer.duration,bytes,
-          signal:buffer.getChannelData(0).some(x=>Math.abs(x)>0.001)};
+        // Scan the whole timeline. One audible sample is insufficient evidence.
+        const samples=buffer.getChannelData(0);
+        let quiet=0,longest=0,signal=false;
+        for(let j=0;j<samples.length;j++){
+          if(Math.abs(samples[j])>0.001){signal=true;quiet=0}
+          else if(++quiet>longest)longest=quiet;
+        }
+        return {seconds:buffer.duration,bytes,signal,quietSeconds:longest/buffer.sampleRate};
       });
-      console.log(i,label,decoded);
-      if(decoded.seconds<elapsed*0.9 || !decoded.signal) failed.push(i+":"+label);
+      console.log(i,label,JSON.stringify(decoded));
+      if(decoded.seconds<elapsed*0.9 || !decoded.signal || decoded.quietSeconds>5) failed.push(i+":"+label);
     }
     assert.deepEqual(failed,[],"Short or silent recordings: "+failed.join(", "));
   }finally{

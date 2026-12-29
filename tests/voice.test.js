@@ -12,3 +12,14 @@ function verify(wav,transcriptText){
 }
 const {wav,transcriptText}=require('../frontend/voice');
 require('node:test')('PCM and transcript validation',()=>verify(wav,transcriptText));
+
+require('node:test')('warn about cumulative clock delay even above 90% duration',()=>{
+  const lag=require('../frontend/recording-clock');
+  const assert=require('node:assert/strict');
+  assert.equal(lag(4,1),0);
+  assert.equal(lag(6,5),1);
+  assert.equal(lag(120,119.5),0);
+  assert.equal(lag(1000,998),2);
+  assert.equal(lag(3600,3556),44);
+  assert.equal(lag(10,10.01),0);
+});

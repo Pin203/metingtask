@@ -1,3 +1,4 @@
+import clockLag from '../recording-clock';
 import {recovery} from './recovery';
 import * as LivekitClient from 'livekit-client';
 import subscriptions from '../subscriptions';
@@ -263,13 +264,21 @@ function start(){
   const destination=mix;
   const audioClock=audio;
   const started=performance.now(), audioStart=audioClock.currentTime;
-  let warned=false;
+  let warning, peak=0;
   const checkClock=()=>{
     const seconds=(performance.now()-started)/1000;
-    if(!warned && seconds>=5 && audioClock.currentTime-audioStart < 0.9*seconds){
-      warned=true;
-      line('downloads','Âm thanh xử lý chậm, bản ghi có thể bị thiếu. Hãy giảm số camera và kiểm tra lại trước khi chép lời.');
+    const lag=clockLag(seconds,audioClock.currentTime-audioStart);
+    if(lag<=peak)return;
+    peak=lag;
+    if(!warning){
+      warning=line('downloads','','p');
+      warning.setAttribute('role','alert');
     }
+    const rounded=lag.toFixed(1);
+    if(warning.dataset.lag===rounded)return;
+    warning.dataset.lag=rounded;
+    warning.textContent='Đồng hồ âm thanh từng chậm khoảng '+rounded+
+      ' giây. Bản nhóm có thể thiếu tiếng. Hãy giảm camera và đối chiếu với bản micro trước khi chép lời.';
   };
   const r=new MediaRecorder(mix.stream), parts=[];
   const mark=markRecording("group");
