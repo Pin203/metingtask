@@ -134,6 +134,8 @@ async function run(){
     assert(!(await b.inputValue('#memo')).includes('đã rời phòng'));
     assert.equal(await b.evaluate(async()=> (await indexedDB.databases()).some(x=>x.name==='meeting-mic')),false);
     const c=await enter(b.url(),'Mai');
+    assert(!await b.isChecked('#persistGroup'));
+    await b.check('#persistGroup');
     await c.check('#backup');
     assert(!await c.isChecked('#persistMic'));
     await c.check('#persistMic');
@@ -142,6 +144,18 @@ async function run(){
     await b.click('#record');
     await c.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('2 đoạn'));
     await c.reload();
+    await b.waitForFunction(()=>!document.querySelector('#persistGroup').checked);
+    await b.reload();
+    await b.waitForSelector('#enter');
+    await b.click('#recovery summary');
+    await b.click('#recover');
+    const group=b.locator('#savedAudio a');
+    assert.match(await group.getAttribute('download'),/_group_/);
+    assert(await group.evaluate(async el=>{
+      const data=await (await fetch(el.href)).arrayBuffer();
+      const buffer=await new OfflineAudioContext(1,1,16000).decodeAudioData(data);
+      return buffer.duration>1 && buffer.getChannelData(0).some(x=>Math.abs(x)>0.001);
+    }));
     const other=await c.context().newPage();
     await other.goto(base+'/room');
     await other.waitForSelector('#enter');

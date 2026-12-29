@@ -49,3 +49,6 @@ hub.ts và meeting.js dùng mã phiên và mốc chung cho tên tệp nhóm, t�
 
 ## feat/local-recovery trên #33 (15fb2e3)
 recovery.js, meeting.js và room/page.tsx cho khách chọn lưu micro theo đoạn, tìm lại và xóa. Trước đây tải lại làm mất toàn bộ phần trong RAM. npm test 6/6, npm run build và node tests/browser.js đạt với LiveKit cục bộ. Chromium giải mã 1,98 giây từ hai đoạn sau khi tải lại giữa lúc thu. Đã thử không bật lưu, phòng khác và xóa. Phải kiểm tra giải mã vì có tệp chưa đảm bảo phát được. Chưa thử điện thoại, mất mạng thật, 60 phút hoặc khôi phục bản nhóm. Tiếp theo kiểm tra mất kết nối và bộ nhớ đầy.
+
+## feat/group-recovery trên #34
+Chủ phòng có thể bật lưu bản nhóm theo đoạn. Tắt khi kết thúc thu. Thông báo trước khi đồng ý. Đổi room/page.tsx, meeting.js, recovery.js và tests/browser.js. npm test 6/6 và npm run test:browser đạt. Sau khi khách tải lại, chủ phòng tải lại và giải mã được bản nhóm có tín hiệu. Dùng chung trình duyệt và liên kết vẫn có thể đọc dữ liệu. Chưa kiểm tra bộ nhớ đầy. Không suy ra độ bền một giờ từ bài thử ngắn.

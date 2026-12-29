@@ -66,7 +66,7 @@ export function recovery(key){
         const {file,type,expires}=parts[0];
         const box=document.createElement('section'), link=document.createElement('a');
         const remove=document.createElement('button');
-        box.textContent=new Date(expires-day).toLocaleString('vi-VN')+' · '+parts.length+' đoạn · ';
+        box.textContent=(file.includes('_group_')?'Bản nhóm · ':'Micro · ')+new Date(expires-day).toLocaleString('vi-VN')+' · '+parts.length+' đoạn · ';
         const blob=new Blob(parts.map(p=>p.data),{type});
         link.href=URL.createObjectURL(blob);
         urls.add(link.href);
@@ -74,7 +74,7 @@ export function recovery(key){
         link.textContent='Tải phần đã lưu';
         remove.textContent='Xóa khỏi máy';
         remove.onclick=async()=>{
-          if(!confirm('Xóa các đoạn micro đã lưu của lần ghi này?'))return;
+          if(!confirm('Xóa các đoạn âm thanh đã lưu của lần ghi này?'))return;
           try{
             await transaction(db,s=>s.delete(IDBKeyRange.bound([id,0],[id,Infinity])));
             URL.revokeObjectURL(link.href);
@@ -88,8 +88,8 @@ export function recovery(key){
     }catch{unavailable()}
     finally{$('recover').disabled=false}
   };
-  return function writer(mark){
-    if(!$('persistMic').checked)return ()=>{};
+  return function writer(mark,group=false){
+    if(!$(group?'persistGroup':'persistMic').checked)return ()=>{};
     const id=crypto.randomUUID(), expires=Date.now()+day;
     let seq=0, failed=false;
     let queue=Promise.resolve();
@@ -114,7 +114,7 @@ export function recovery(key){
           status.textContent='Đã ngừng lưu vì bản trên máy đã bị xóa.';
           return;
         }
-        status.textContent='Đã lưu '+(index+1)+' đoạn micro trên máy.';
+        status.textContent='Đã lưu '+(index+1)+' đoạn '+(group?'bản nhóm':'micro')+' trên máy.';
       }).catch(()=>{failed=true;unavailable()});
     };
   };

@@ -10,7 +10,7 @@ let local, ws, me, room, display, audio, recorder, ended=false;
 const key=location.hash.slice(1)||crypto.randomUUID();
 const invited=!!location.hash;
 location.hash=key;
-const saveMic=recovery(key);
+const saveRecording=recovery(key);
 function send(type,data={}){
   if(ws?.readyState===1) ws.send(JSON.stringify({type,...data}));
 }
@@ -218,7 +218,7 @@ function backupMic(){
     const parts=[];
     const own=new MediaRecorder(new MediaStream([mic]));
     const mark=markRecording('backup-'+me);
-    const persist=saveMic(mark);
+    const persist=saveRecording(mark);
     own.ondataavailable=e=>{
       if(e.data.size){parts.push(e.data);persist(e.data)}
     };
@@ -247,6 +247,7 @@ function stop(){
   stopBackup();
   separate=false;
   for(const id of stems.keys())endStem(id);
+  if(recorder)$('persistGroup').checked=false;
   if(recorder?.state==='recording') recorder.stop();
   recorder=null;
   for(const {node} of inputs.values())node.disconnect();
@@ -272,7 +273,11 @@ function start(){
   };
   const r=new MediaRecorder(mix.stream), parts=[];
   const mark=markRecording("group");
-  r.ondataavailable=e=>{if(e.data.size)parts.push(e.data);checkClock()};
+  const persist=saveRecording(mark,true);
+  r.ondataavailable=e=>{
+    if(e.data.size){parts.push(e.data);persist(e.data)}
+    checkClock();
+  };
   r.onerror=()=>send('record',{value:false});
   r.onstop=()=>{
     destination.stream.getTracks().forEach(t=>t.stop());
@@ -344,7 +349,8 @@ async function receive(m){
     }
   }
   $('approval').textContent=m.members.filter(x=>x.consent).length+'/'+m.members.length+' đồng ý';
-  $('splitOption').hidden=$('record').hidden=m.host!==me;
+  $('persistGroup').disabled=m.recording;
+  $('groupOption').hidden=$('splitOption').hidden=$('record').hidden=m.host!==me;
   $('split').disabled=m.recording;
   $('backupOption').hidden=m.host===me || !local.getAudioTracks().length;
   $('backup').disabled=m.recording && !$('backup').checked;
