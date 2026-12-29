@@ -22,7 +22,10 @@ async function run(){
     assert.equal((await fetch(base+'/room.html')).headers.get('x-frame-options'),'DENY');
     let roomCode;
     async function enter(url,name,host){
-      const ctx=await browser.newContext({permissions:['camera','microphone']});
+      const ctx=await browser.newContext({
+        permissions:['camera','microphone'],
+        ...(host ? {viewport:{width:390,height:844},isMobile:true,hasTouch:true} : {})
+      });
       const page=await ctx.newPage();
       await page.addInitScript(()=>{
         const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
@@ -51,6 +54,14 @@ async function run(){
         assert.equal(roomCode.length,24);
       }else{
         assert(!url.includes(roomCode));
+        await page.fill('#roomCode',roomCode==='A'.repeat(24)?'B'.repeat(24):'A'.repeat(24));
+        await page.click('#enter');
+        await page.getByText('Mật mã thiếu hoặc sai.',{exact:true}).waitFor({timeout:5000});
+        assert.equal(await page.evaluate(()=>window.deviceRequests),0);
+        assert.equal(await page.inputValue('#name'),name);
+        assert.equal(await page.inputValue('#roomCode'),'');
+        assert(await page.isEnabled('#enter'));
+        assert.equal(await host.locator('#guestRequests button').count(),0);
         await page.fill('#roomCode',roomCode);
       }
       await page.click('#enter');

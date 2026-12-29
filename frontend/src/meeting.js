@@ -327,7 +327,7 @@ function media(){
   return {mic,cam};
 }
 $('cancelWait').onclick=()=>leave('Đã hủy yêu cầu.');
-async function joinRoom({name,audio,video,moderated,code}){
+async function joinRoom({name,audio,video,moderated,code,onRetry}){
   if(ended)throw Error('Disconnected');
   try{
     devices={name,audio,video};
@@ -340,8 +340,19 @@ async function joinRoom({name,audio,video,moderated,code}){
     ws.onmessage=e=>{
       chain=chain.then(()=>receive(JSON.parse(e.data))).catch(()=>leave('Lỗi kết nối phòng.'));
     };
-    ws.onclose=e=>leave(e.code===4004?'Mật mã thiếu hoặc sai.':
-      e.code===4005?'Quá nhiều lần nhập sai. Vui lòng đợi một phút.':e.code===4003?'Liên kết hết hạn hoặc phòng đã đóng. Hãy xin liên kết mới.':e.code===4002?'Yêu cầu bị từ chối hoặc phòng đã đóng.':e.code===4001?'Phòng đã khóa, đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
+    ws.onclose=e=>{
+      if(ended)return;
+      if(!me && (e.code===4004 || e.code===4005)){
+        onRetry(e.code===4004?'Mật mã thiếu hoặc sai.':'Quá nhiều lần nhập sai. Vui lòng đợi một phút.');
+        return;
+      }
+      const reasons={
+        4001:'Phòng đã khóa, đầy hoặc đang ghi âm.',
+        4002:'Yêu cầu bị từ chối hoặc phòng đã đóng.',
+        4003:'Liên kết hết hạn hoặc phòng đã đóng. Hãy xin liên kết mới.'
+      };
+      leave(reasons[e.code] || 'Đã ngắt kết nối.');
+    };
   }catch{
     local?.getTracks().forEach(t=>t.stop());
     throw Error('Unable to join');

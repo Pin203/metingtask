@@ -2,7 +2,7 @@ import React, { useState, type FormEvent } from 'react';
 
 import './lobby.css';
 
-type JoinOptions = { name: string; audio: boolean; video: boolean; moderated:boolean; code:string };
+type JoinOptions = { name: string; audio: boolean; video: boolean; moderated:boolean; code:string; onRetry:(message:string)=>void };
 type Meeting = { invited: boolean; join(options: JoinOptions): Promise<void> };
 
 export default function Lobby({meeting}: {meeting: Meeting}) {
@@ -25,7 +25,13 @@ export default function Lobby({meeting}: {meeting: Meeting}) {
     setError('');
     setBusy(true);
     try {
-      await meeting.join({name: name.trim(), audio, video, moderated, code});
+      await meeting.join({
+        name: name.trim(), audio, video, moderated, code,
+        onRetry(message){
+          setError(message);
+          setBusy(false);
+        }
+      });
       setCode('');
     } catch {
       setError('Không mở được thiết bị. Kiểm tra quyền hoặc bỏ chọn micro và camera.');
