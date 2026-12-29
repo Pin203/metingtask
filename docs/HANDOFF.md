@@ -58,3 +58,6 @@ recovery.js giữ nguyên nguyên nhân lỗi khi ghi từ callback IndexedDB. t
 
 ## feat/offline-remix trên #36
 scripts/remix.mjs ghép micro cùng phiên. node --test tests/remix.test.mjs đạt với âm tổng hợp, kiểm tra tần số, độ trễ, chống trộn phiên và ghi đè. Lần thử đầu chỉ dùng cờ của FFmpeg không đạt kiểm tra tệp có sẵn. Nay xuất tạm rồi tạo liên kết cứng độc quyền. Cần hệ thống tệp hỗ trợ liên kết cứng. Chưa tự vá khoảng trống bên trong tệp hoặc căn độ trôi.
+
+## feat/long-transcript trên #38
+scripts/transcribe.mjs dùng FFmpeg đọc tuần tự thay vì giải mã cả giờ vào RAM. node --test tests/long-audio.test.mjs kiểm tra tệp giả lập 3.601 giây, 61 yêu cầu giả lập và giữ lời đoạn đầu khi yêu cầu sau lỗi 503. Hai mock một lần cùng trỏ đến lần gọi kế tiếp nên đổi sang đếm lượt. Dịch vụ giả không chứng minh chất lượng AI. Không có mô hình trên máy, truy cập tệp mô hình Hugging Face trả 403. Chưa thử tiếng Việt thật.

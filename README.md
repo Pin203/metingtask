@@ -74,3 +74,7 @@ node scripts/remix.mjs ketqua.wav thu/*_track-* thu/*_backup-*
 ```
 
 Bỏ mẫu không có tệp tương ứng. Công cụ từ chối bản nhóm, bản chưa đồng bộ, tệp khác phiên và hai bản cùng loại của cùng người. Nếu một người có cả hai loại, dùng bản có thời lượng giải mã dài hơn, ưu tiên track khi bằng nhau. Căn theo mốc bắt đầu rồi ghép thành WAV mono 16 kHz. Không ghi đè. Cần nghe lại vì thời lượng không phát hiện được khoảng lặng bất thường hoặc sai lệch đồng hồ. Không khôi phục tiếng đã mất ở cả hai nguồn. Chỉ dùng tệp tin cậy. Chạy thử bằng `node --test tests/remix.test.mjs`.
+
+### Phiên âm tệp lớn trên máy cá nhân
+
+Chạy Whisper.cpp với mô hình tiếng Việt ở 127.0.0.1 cổng 8080, có FFmpeg và Node 22. Chỉ xử lý tệp tin cậy đã được đồng ý. Chạy `node scripts/transcribe.mjs ketqua.wav bienban.txt --local-whisper`. Dùng được với WAV, WebM, OGG, M4A. Công cụ gửi lần lượt từng phút cho Whisper cục bộ và ghi ngay văn bản kèm số giây vào tệp mới. Nếu dừng giữa chừng, kiểm tra phần đã lưu và dùng tên mới khi làm lại. Câu ở ranh giới hai phút có thể bị cắt. Rà lại tên, hạn và lời thoại trước khi phân việc. Giới hạn trên nút phiên âm trong trang họp vẫn giữ nguyên.
