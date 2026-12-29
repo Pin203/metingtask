@@ -23,14 +23,6 @@ Whisper có thể sai động từ hoặc nhầm tên. Giữ bước duyệt th�
 
 Với LOW_VIDEO=1, sẵn sàng sau 42,14 giây, cửa sổ thu 60,05 giây. Nhóm 44,34 giây, mỗi khách 45,78 giây, chủ phòng 56,46 giây. Chỉ bản chủ phòng đạt ngưỡng 90%. Không suy ra chất lượng trên thiết bị riêng từ máy giả lập chung. Tiếp theo đo tách các máy phát khỏi máy ghi và kiểm tra CPU, mất gói, thời gian âm thanh so với đồng hồ trước khi thử một giờ.
 
-## Việc tiếp theo
-
-Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên PR riêng. Chuyển thẻ việc sang React, bỏ dấu duyệt khi đổi người hoặc hạn và chỉ xuất CSV các việc đã duyệt.
-
-## Cách cập nhật
-
-Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
-
 ## perf/meeting-media dựa trên #18
 
 Thử giới hạn camera từ 8 người ở mức mục tiêu 160×120, tối đa 5 hình/giây. Trên máy 4 CPU với 10 người giả lập, bản nhóm 47,22/60,33 giây, khách 48,06 giây, chủ phòng 58,62 giây. Chạy SEPARATE_BROWSERS=1 node tests/load.js cho 10 trình duyệt riêng trên cùng máy, bản nhóm 42,66/60,50 giây và khách 42,60 giây. Cả hai lần không đạt. Tách tiến trình không đủ. Chưa đo trên nhiều thiết bị.
@@ -42,3 +34,11 @@ Thêm tùy chọn chỉ nhận một video mỗi trang và vẫn nghe cả phòn
 
 ## feat/mic-backup dựa trên #28
 Thêm bản dự phòng tùy chọn tại máy khách trong frontend/src/meeting.js và trang /room. npm run build và node tests/browser.js đạt với 2 người sau khi sửa cách so khớp nhãn trong bài thử. FOCUS_VIDEO=1 MIC_BACKUP=1 node tests/load.js trên máy giới hạn 4 CPU đạt 19/20 bản có tín hiệu và thời lượng ≥90%. Trong 60,039 giây, 9 bản dự phòng 59,46–59,76 giây, micro chủ 59,46 giây, 9 bản khách thu ở chủ 55,8 giây. Bản nhóm 53,76 giây nên bài vẫn thất bại. Không suy ra chất lượng từ 1 phút. Cần thử nhiều máy và đo lệch thời gian trước khi cân nhắc ghép các tệp do khách chủ động chia sẻ.
+
+## Việc tiếp theo
+
+Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên PR riêng. Chuyển thẻ việc sang React, bỏ dấu duyệt khi đổi người hoặc hạn và chỉ xuất CSV các việc đã duyệt.
+
+## Cách cập nhật
+
+Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.

@@ -195,6 +195,7 @@ async function connect(m){
 let backup;
 function stopBackup(){
   if(backup?.state==='recording')backup.stop();
+  if(backup)$('backup').checked=false;
   backup=null;
 }
 function backupMic(){
@@ -213,6 +214,10 @@ function backupMic(){
     backup=own;
   }catch{line('downloads','Thiết bị không hỗ trợ ghi dự phòng.')}
 }
+// Stop local capture immediately, even when the server response is delayed.
+$('consent').addEventListener('change',e=>{
+  if(!e.target.checked){stopBackup();$('backup').checked=false}
+});
 $('backup').onchange=()=>{if(!$('backup').checked)stopBackup()};
 function stop(){
   stopBackup();
@@ -315,7 +320,7 @@ async function receive(m){
   $('split').disabled=m.recording;
   $('backupOption').hidden=m.host===me || !local.getAudioTracks().length;
   $('backup').disabled=m.recording && !$('backup').checked;
-  backupMic();
+  if(m.recording)backupMic();
   refresh();
   if(m.host===me && m.recording && !recorder){
     try{if(!ready())throw Error();start()}catch{
@@ -397,10 +402,7 @@ $('screen').onclick=async()=>{
   }catch{$('status').textContent='Chưa chia sẻ được màn hình.'}
 };
 $('hand').onclick=()=>send('hand',{value:$('hand').getAttribute('aria-pressed')!=='true'});
-$('consent').onchange=e=>{
-  if(!e.target.checked){stopBackup();$('backup').checked=false}
-  send('consent',{value:e.target.checked});
-};
+$('consent').onchange=e=>send('consent',{value:e.target.checked});
 $('record').onclick=async()=>{
   if(room.recording){send('record',{value:false});return}
   try{
