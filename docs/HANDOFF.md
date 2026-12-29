@@ -55,3 +55,6 @@ Chủ phòng có thể bật lưu bản nhóm theo đoạn. Tắt khi kết thú
 
 ## fix/storage-quota trên #35
 recovery.js giữ nguyên nguyên nhân lỗi khi ghi từ callback IndexedDB. tests/browser.js mô phỏng QuotaExceededError ở đoạn thứ hai. Lần đầu mất mã lỗi trong callback, sau sửa npm run test:browser đạt. Kiểm tra cảnh báo, một đoạn còn lưu và giải mã bản dài hơn trong RAM. Chưa thử ổ đĩa đầy thật. Không đóng tab trước khi tải tệp.
+
+## feat/docker-runtime trên #36
+Dockerfile và .dockerignore dựng ứng dụng bằng Node 22. DNS trong Docker không tới npm nên dùng --build-context npmcache=/tmp/meting-npm. Container chạy --network none --read-only --cap-drop ALL, UID khác 0, healthy, /health, /, /room và /room.html trả 200, /.env và /package.json trả 404. Đã dừng container thử. Xem README. Chưa công khai, chưa kiểm thử media qua proxy. Kiểm tra HTTP không đủ chứng minh LiveKit hoạt động.
