@@ -43,3 +43,6 @@ Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên P
 ## Cách cập nhật
 
 Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
+
+## feat/backup-sync trên #29 (47106be)
+hub.ts và meeting.js dùng mã phiên và mốc chung cho tên tệp nhóm, từng người và bản dự phòng. Trước đây khách luôn ở giây 0. Đo trước lúc tạo MediaRecorder khiến ca chậm 300 ms sai, chuyển sau khởi tạo đã đạt. Đã chạy npm test (6/6), npm run build, node tests/browser.js (Chromium hai người, hai lần thu, rút đồng ý, chuyển chủ), FOCUS_VIDEO=1 MIC_BACKUP=1 node tests/load.js với LiveKit cục bộ. 10 người giả lập cùng máy phát và nhận, mỗi người xem một camera từ xa. 20/20 tệp có tín hiệu và đủ 90% thời lượng, nhóm 59,4/60,032 giây. Chưa chứng minh cải thiện chất lượng, chưa thử 60 phút. Tiếp theo lưu từng đoạn có đồng ý, kiểm tra phục hồi và đo độ trôi âm thanh thực tế.

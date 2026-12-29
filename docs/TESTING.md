@@ -33,3 +33,6 @@ Ghi số CPU, thời gian kết nối, thời lượng từng bản, lỗi và s
 ### Đối chiếu bản thu tại nguồn
 
 Với LiveKit thử cục bộ theo README, chạy npm run build rồi FOCUS_VIDEO=1 MIC_BACKUP=1 node tests/load.js. Bài này phân bổ mỗi phiên nhận video của một người khác, kiểm tra 11 bản của chủ phòng và 9 bản tại máy khách. Dùng AUDIO_ONLY=1 cho thử nghiệm 10 micro không camera. Bài mặc định vẫn nhận 8 video. Không gộp điểm các chế độ. Bản dự phòng thuộc từng người và không tự gửi cho chủ phòng. Luôn xin phép trước khi chia sẻ. Nếu đóng tab khi chưa tải thì bản lưu sẽ mất.
+
+### Đồng bộ bản dự phòng
+Với LiveKit cục bộ, chạy npm run test:browser. Chromium giả lập máy khách khởi tạo bộ ghi chậm 300 ms. Kiểm tra tên tệp có độ trễ ít nhất 290 ms, mã phiên chung với chủ phòng và mã nguồn nối được với bản thu riêng. Rút đồng ý rồi thu lần nữa phải đổi mã phiên. Đây là phép thử mốc khởi động, chưa đo vị trí tiếng nói trong tệp. Thử dài cần phát tín hiệu chung ở đầu, giữa và cuối cuộc gọi rồi so sánh vị trí thực tế sau giải mã.

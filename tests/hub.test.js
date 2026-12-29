@@ -36,10 +36,17 @@ function checks(createHub){
   check(!a.last().recording,'host only');
   a.emit('record',{value:true});
   check(b.last().recording && join().code===4001,'lock during recording');
+  const sessionId=b.last().sessionId;
+  check(sessionId && sessionId===a.last().sessionId,'shared session');
+  b.emit('clock',{sessionId,sent:42});
+  check(b.last().sent===42 && b.last().elapsed>=0 && a.last().type==='room','private clock reply');
   b.emit('consent',{value:false});
+  b.emit('clock',{sessionId,sent:43});
+  check(b.last().type==='room' && !b.last().sessionId,'ignore stopped clock');
   check(!a.last().recording && a.last().members.every(x=>!x.consent),'revoke resets everyone');
   for(const s of [a,b])s.emit('consent',{value:true});
   a.emit('record',{value:true});
+  check(a.last().sessionId!==sessionId,'fresh session');
   a.close();
   check(b.last().host==='3' && removed.includes('1') && !b.last().recording,'host departure');
   for(let i=0;i<49;i++)join();

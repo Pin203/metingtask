@@ -55,7 +55,15 @@ function controls(){
   $('indicator').textContent=room.recording?'● Đang ghi âm':'';
 }
 const stems=new Map();
-let separate=false, busy=false, began=0;
+let separate=false, busy=false, timeline;
+function markRecording(source){
+  const clock=timeline, start=performance.now();
+  return ()=>{
+    const ms=Math.max(0,Math.round(start-clock.origin));
+    return {ms, file:'meeting-'+clock.id+'_'+source+'_'+ms+'ms_'+crypto.randomUUID().slice(0,6),
+      synced:clock.synced};
+  };
+}
 function endStem(id){
   const r=stems.get(id);
   stems.delete(id);
@@ -67,27 +75,28 @@ function recordStem(id,t){
   const person=room.members.find(m=>m.id===id);
   if(!person)return;
   const label=person.name+' · '+id.slice(0,6);
-  const offset=Math.floor((Date.now()-began)/1000);
   const chunks=[];
   try{
     const r=new MediaRecorder(new MediaStream([t]));
+    const mark=markRecording("track-"+id);
     r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     r.onerror=()=>line('downloads','Lỗi thu riêng '+label);
     r.onstop=()=>{
-      if(chunks.length)offerRecording(new Blob(chunks,{type:r.mimeType}),label,offset);
+      if(chunks.length)offerRecording(new Blob(chunks,{type:r.mimeType}),label,mark());
     };
     r.start(1000);
     stems.set(id,r);
   }catch{line('downloads','Không thể thu riêng '+label)}
 }
-function offerRecording(blob,label='',offset=0){
+function offerRecording(blob,label,timing){
   const box=line('downloads','','section');
   const title=document.createElement('strong');
-  title.textContent=label?label+' · từ giây '+offset:'Bản ghi nhóm';
+  title.textContent=(label||'Bản ghi nhóm')+' · phiên '+timing.file.slice(8,16)+
+    ' · '+(timing.synced?'khoảng ':'chưa đồng bộ, tạm tính ')+timing.ms+' ms';
   const player=document.createElement('audio');
   const link=document.createElement('a');
   link.href=player.src=URL.createObjectURL(blob);
-  link.download='meeting-'+Date.now()+'-'+crypto.randomUUID().slice(0,6)+
+  link.download=timing.file+(timing.synced?'':'_unsynced')+
     (blob.type.includes('mp4')?'.m4a':blob.type.includes('ogg')?'.ogg':'.webm');
   link.textContent='Tải bản ghi ('+Math.ceil(blob.size/1024)+' KB)';
   player.controls=true;
@@ -205,10 +214,11 @@ function backupMic(){
   try{
     const parts=[];
     const own=new MediaRecorder(new MediaStream([mic]));
+    const mark=markRecording('backup-'+me);
     own.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
     own.onerror=()=>line('downloads','Không thu được bản dự phòng.');
     own.onstop=()=>{
-      if(parts.length)offerRecording(new Blob(parts,{type:own.mimeType}),'Micro của tôi');
+      if(parts.length)offerRecording(new Blob(parts,{type:own.mimeType}),'Micro của tôi',mark());
     };
     own.start(1000);
     backup=own;
@@ -230,7 +240,6 @@ function stop(){
   mix=null;
 }
 function start(){
-  began=Date.now();
   separate=$('split').checked;
   mix=audio.createMediaStreamDestination();
   routeAudio(me,local);
@@ -248,13 +257,14 @@ function start(){
     }
   };
   const r=new MediaRecorder(mix.stream), parts=[];
+  const mark=markRecording("group");
   r.ondataavailable=e=>{if(e.data.size)parts.push(e.data);checkClock()};
   r.onerror=()=>send('record',{value:false});
   r.onstop=()=>{
     destination.stream.getTracks().forEach(t=>t.stop());
     if(!parts.length)return line('downloads','Không thu được dữ liệu.');
     const blob=new Blob(parts,{type:r.mimeType});
-    offerRecording(blob);
+    offerRecording(blob,'',mark());
   };
   r.start(500);
   recorder=r;
@@ -288,6 +298,10 @@ async function receive(m){
   }
   if(m.type!=='room')return;
   if(!me){pending=m;return}
+  if(m.recording && timeline?.id!==m.sessionId){
+    timeline={id:m.sessionId,origin:performance.now(),synced:false};
+  }
+  if(!m.recording)timeline=null;
   room=m;
   if(!m.recording)stop();
   adjustCamera(m.members.length);
@@ -329,6 +343,11 @@ async function receive(m){
       $('noteStatus').textContent='Không ghi được. Kiểm tra micro và trình duyệt.';
     }
   }
+  // Recorder construction can block the event loop and inflate round-trip time.
+  if(timeline && timeline.sent===undefined){
+    timeline.sent=performance.now();
+    send('clock',{sessionId:timeline.id,sent:timeline.sent});
+  }
 }
 function leave(reason){
   if(ended)return;
@@ -360,7 +379,17 @@ async function joinRoom({name,audio,video}){
     ws.onopen=()=>send('join',{name,key,...media()});
     let chain=Promise.resolve();
     ws.onmessage=e=>{
-      chain=chain.then(()=>receive(JSON.parse(e.data))).catch(()=>leave('Lỗi kết nối phòng.'));
+      // Estimate the server start on this device before queued UI work runs.
+      const received=performance.now();
+      const message=JSON.parse(e.data);
+      if(message.type==='clock'){
+        if(timeline && timeline.id===message.sessionId && timeline.sent===message.sent){
+          timeline.origin=(received+message.sent)/2-message.elapsed;
+          timeline.synced=true;
+        }
+        return;
+      }
+      chain=chain.then(()=>receive(message)).catch(()=>leave('Lỗi kết nối phòng.'));
     };
     ws.onclose=e=>leave(e.code===4001?'Phòng đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
   }catch{

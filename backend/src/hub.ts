@@ -15,6 +15,7 @@ interface Room {
   host: string;
   channel: string;
   recording: boolean;
+  session?: {id:string, start:number};
 }
 
 export function createHub(
@@ -30,12 +31,14 @@ export function createHub(
   function roster(room: Room) {
     broadcast(room, {
       type: 'room', host: room.host, recording: room.recording,
+      sessionId: room.session?.id,
       members: Array.from(room.members.values(), ({id,name,mic,cam,consent,hand}) =>
         ({id,name,mic,cam,consent,hand}))
     });
   }
   function reset(room: Room) {
     room.recording = false;
+    delete room.session;
     for (const p of room.members.values()) p.consent = false;
   }
   return (socket: WebSocket) => {
@@ -82,6 +85,11 @@ export function createHub(
         return roster(room);
       }
       switch(m.type) {
+        case 'clock':
+          if(room.session && room.session.id===m.sessionId && Number.isFinite(m.sent))
+            send(me,{type:'clock', sessionId:room.session.id, sent:m.sent,
+              elapsed:performance.now()-room.session.start});
+          break;
         case 'chat':
           if (typeof m.text === 'string' && m.text.trim() && m.text.length <= 1500)
             broadcast(room,{type:'chat', name:me.name, text:m.text.trim()});
@@ -105,6 +113,7 @@ export function createHub(
           if (m.value === true) {
             if (room.recording || ![...room.members.values()].every(p=>p.consent)) return;
             room.recording = true;
+            room.session = {id:uuid(), start:performance.now()};
           } else reset(room);
           roster(room);
           break;

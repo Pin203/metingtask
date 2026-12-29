@@ -65,6 +65,17 @@ async function run(){
     await a.check('#consent');
     assert(await a.isDisabled('#record'));
     await b.check('#consent');
+    await b.evaluate(()=>{
+      const Recorder=window.MediaRecorder;
+      window.MediaRecorder=class extends Recorder {
+        constructor(...args){
+          super(...args);
+          window.MediaRecorder=Recorder;
+          const until=performance.now()+300;
+          while(performance.now()<until){} // Simulate a slow guest device.
+        }
+      };
+    });
     await a.check('#split');
     await a.click('#record');
     await b.waitForSelector('#indicator:not(:empty)');
@@ -75,6 +86,12 @@ async function run(){
     assert.equal(await b.locator('#downloads a').count(),1);
     assert.match(await b.textContent('#downloads'),/Micro của tôi/);
     assert(!await b.isChecked('#backup'));
+    const first=await b.getAttribute('#downloads a','download');
+    assert.match(first,/^meeting-[a-f0-9-]+_backup-[a-f0-9-]+_\d+ms_[a-f0-9]+\./);
+    assert(parseInt(first.split('_')[2])>=290);
+    const files=await a.locator('#downloads a').evaluateAll(links=>links.map(l=>l.download));
+    assert(files.every(f=>f.split('_')[0]===first.split('_')[0] && !f.includes('unsynced')));
+    assert(files.some(f=>f.includes(first.split('_')[1].replace('backup-','track-'))));
     for(const label of ['Bản ghi nhóm','Lan ·','Minh ·']){
       const link=a.locator('#downloads section').filter({hasText:label}).locator('a');
       const decoded=await link.evaluate(async el=>{
@@ -101,6 +118,8 @@ async function run(){
     await a.click('#record');
     await b.waitForFunction(()=>document.querySelectorAll('#downloads a').length===2);
     assert(!await b.isChecked('#backup'));
+    const second=await b.locator('#downloads a').nth(1).getAttribute('download');
+    assert.notEqual(first.split('_')[0],second.split('_')[0]);
     await a.click('#append');
     const opened=a.context().waitForEvent('page');
     await a.click('#tasks');
