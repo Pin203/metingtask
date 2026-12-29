@@ -16,8 +16,10 @@ async function transaction(db,action){
   const connection=await db;
   return new Promise((resolve,reject)=>{
     const tx=connection.transaction('parts','readwrite');
-    tx.onabort=()=>reject(tx.error);
-    const result=action(tx.objectStore('parts'));
+    let cause;
+    tx.onerror=e=>{cause=e.target.error};
+    tx.onabort=()=>reject(cause||tx.error);
+    const result=action(tx.objectStore('parts'),error=>{cause=error;tx.abort()});
     tx.oncomplete=()=>resolve(result?.result);
   });
 }
@@ -101,12 +103,14 @@ export function recovery(key){
         const room=await connect();
         const file=timing.file+(timing.synced?'':'_unsynced');
         // Another tab can delete a live recording. Never recreate it without its header.
-        await transaction(db,store=>{
+        await transaction(db,(store,abort)=>{
           const append=()=>store.add({room,id,seq:index,expires,file,type:data.type,data});
           if(index===0)return append();
           const header=store.getKey([id,0]);
           header.onsuccess=()=>{
-            if(header.result)append();
+            if(header.result){
+              try{append()}catch(error){abort(error)}
+            }
             else failed=true;
           };
         });
@@ -115,7 +119,12 @@ export function recovery(key){
           return;
         }
         status.textContent='Đã lưu '+(index+1)+' đoạn '+(group?'bản nhóm':'micro')+' trên máy.';
-      }).catch(()=>{failed=true;unavailable()});
+      }).catch(error=>{
+        failed=true;
+        if(error?.name==='QuotaExceededError'){
+          status.textContent='Bộ nhớ trình duyệt đầy. Đã lưu '+index+' đoạn. Dừng ghi và tải bản ghi trước khi đóng trang.';
+        }else unavailable();
+      });
     };
   };
 }

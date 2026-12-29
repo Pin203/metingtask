@@ -52,3 +52,6 @@ recovery.js, meeting.js và room/page.tsx cho khách chọn lưu micro theo đo�
 
 ## feat/group-recovery trên #34
 Chủ phòng có thể bật lưu bản nhóm theo đoạn. Tắt khi kết thúc thu. Thông báo trước khi đồng ý. Đổi room/page.tsx, meeting.js, recovery.js và tests/browser.js. npm test 6/6 và npm run test:browser đạt. Sau khi khách tải lại, chủ phòng tải lại và giải mã được bản nhóm có tín hiệu. Dùng chung trình duyệt và liên kết vẫn có thể đọc dữ liệu. Chưa kiểm tra bộ nhớ đầy. Không suy ra độ bền một giờ từ bài thử ngắn.
+
+## fix/storage-quota trên #35
+recovery.js giữ nguyên nguyên nhân lỗi khi ghi từ callback IndexedDB. tests/browser.js mô phỏng QuotaExceededError ở đoạn thứ hai. Lần đầu mất mã lỗi trong callback, sau sửa npm run test:browser đạt. Kiểm tra cảnh báo, một đoạn còn lưu và giải mã bản dài hơn trong RAM. Chưa thử ổ đĩa đầy thật. Không đóng tab trước khi tải tệp.

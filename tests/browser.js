@@ -108,16 +108,37 @@ async function run(){
       assert.equal((await fs.stat(await (await download).path())).size,decoded.bytes);
       console.log(label,decoded);
     }
+    await a.check('#persistGroup');
+    await a.evaluate(()=>{
+      const add=IDBObjectStore.prototype.add;
+      IDBObjectStore.prototype.add=function(row,...args){
+        if(this.name==='parts' && row.seq===1){
+          IDBObjectStore.prototype.add=add;
+          throw new DOMException('Simulated quota','QuotaExceededError');
+        }
+        return add.call(this,row,...args);
+      };
+    });
     // A host-initiated stop must not carry the guest's opt-in into a later take.
     await b.check('#backup');
     await a.check('#consent');
     await b.check('#consent');
     await a.click('#record');
     await b.waitForSelector('#indicator:not(:empty)');
+    await a.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('đầy. Đã lưu 1 đoạn'));
     await b.waitForTimeout(1200);
     await a.click('#record');
     await b.waitForFunction(()=>document.querySelectorAll('#downloads a').length===2);
     assert(!await b.isChecked('#backup'));
+    await a.waitForFunction(()=>document.querySelectorAll('#downloads a').length===6);
+    const latest=a.locator('#downloads section').filter({hasText:'Bản ghi nhóm'}).last();
+    assert(await latest.locator('a').evaluate(async el=>{
+      const bytes=await (await fetch(el.href)).arrayBuffer();
+      return (await new OfflineAudioContext(1,1,16000).decodeAudioData(bytes)).duration>1.5;
+    }));
+    await a.click('#recovery summary');
+    await a.click('#recover');
+    await a.locator('#savedAudio section').filter({hasText:'1 đoạn'}).waitFor();
     const second=await b.locator('#downloads a').nth(1).getAttribute('download');
     assert.notEqual(first.split('_')[0],second.split('_')[0]);
     await a.click('#append');
