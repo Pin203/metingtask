@@ -12,6 +12,8 @@ Chạy từ thư mục gốc. Xem [README](../README.md) để cài bằng npm c
 
 Hai lệnh trình duyệt đều tự build. Chạy lần lượt để tránh cùng ghi thư mục đầu ra. Các bài Node không chạy mô hình Whisper. Khi sửa nhận dạng, thử riêng mẫu tiếng Việt đã biết lời và đối chiếu từng người, việc và hạn.
 
+`npm test` chạy thêm tests/vietnamese.test.mjs. 10 nhóm tên, việc và hạn kết hợp với 10 kiểu phát biểu tạo 100 trường hợp. Đối chiếu đúng số việc, người, nội dung, hạn và việc giữ nguyên đoạn trích. Hai ca dùng cùng câu nhưng khác danh sách tên để kiểm tra mơ hồ. Không dùng tỷ lệ đạt để ước lượng độ chính xác của Whisper hoặc mô hình ngôn ngữ trên cuộc họp thật.
+
 ## Mốc kiểm thử trước đây
 
 - Bản Next.js tại `91355ef` đã qua kiểm thử hai người dùng thiết bị giả. Ba bản thu dài khoảng 2,1 giây. Tín hiệu có dữ liệu chưa chứng minh chất lượng hội thoại thực tế.
@@ -19,5 +21,3 @@ Hai lệnh trình duyệt đều tự build. Chạy lần lượt để tránh c
 - Whisper Small nhận đúng Lan và Minh trên hai mẫu tổng hợp khi có gợi ý tên, vẫn nhận sai một số động từ. Đồng bộ Kanban thật chưa kiểm chứng.
 
 Khi báo cáo, ghi commit, môi trường, lệnh đã chạy, tiêu chí đạt, lỗi còn lại và phần bỏ qua. Không chép kết quả cũ thành kết quả của phiên mới.
-
-`npm test` chạy thêm tests/vietnamese.test.mjs. 10 nhóm tên, việc và hạn kết hợp với 10 kiểu phát biểu tạo 100 trường hợp. Đối chiếu đúng số việc, người, nội dung, hạn và việc giữ nguyên đoạn trích. Hai ca dùng cùng câu nhưng khác danh sách tên để kiểm tra mơ hồ. Không dùng tỷ lệ đạt để ước lượng độ chính xác của Whisper hoặc mô hình ngôn ngữ trên cuộc họp thật.

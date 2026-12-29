@@ -21,10 +21,6 @@ Whisper có thể sai động từ hoặc nhầm tên. Giữ bước duyệt th�
 
 Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên PR riêng. Chuyển thẻ việc sang React, bỏ dấu duyệt khi đổi người hoặc hạn và chỉ xuất CSV các việc đã duyệt.
 
-## Cách cập nhật
-
-Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
-
 ## fix/task-extraction từ main 8c16a89
 
 #14 và #15 đã vào main. Trong frontend/src/assignees.ts, tách nhãn người nói khỏi nội dung phân tích nhưng giữ trích dẫn. Bỏ câu hỏi có dấu hỏi và một số mẫu phủ định. Chỉ bỏ việc bị hủy khi khớp duy nhất nội dung trong bản nháp. Đây là quy tắc theo mẫu, chưa hiểu mọi cách đổi ý. Không xóa thẻ trên máy chủ.
@@ -33,3 +29,7 @@ Ba ca mới trong tests/assignees.test.mjs từng thất bại trước sửa. S
 ## test/vietnamese-assignment trên #16
 
 Thêm 100 tình huống tiếng Việt tổ hợp vào npm test. Kết quả 3 bài backend và 107 bài phân việc đạt. Không có mô hình thật. Tiếp theo sử dụng mẫu độc lập đã gắn nhãn để đánh giá sai số của phiên âm và LLM.
+
+## Cách cập nhật
+
+Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
