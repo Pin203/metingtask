@@ -1,0 +1,341 @@
+--- a/backend/src/hub.ts
++++ b/backend/src/hub.ts
+@@ -20,13 +20,10 @@
+   host: string;
+   channel: string;
+   recording: boolean;
+-<<<<<<< current
+   session?: {id:string, start:number};
+-=======
+   locked: boolean;
+   moderated: boolean;
+   queue: Map<string, Member>;
+->>>>>>> pr32
+ }
+
+ export function createHub(
+@@ -61,12 +58,8 @@
+   }
+   function roster(room: Room) {
+     broadcast(room, {
+-<<<<<<< current
+-      type: 'room', host: room.host, recording: room.recording,
+       sessionId: room.session?.id,
+-=======
+       type: 'room', host: room.host, locked: room.locked, recording: room.recording,
+->>>>>>> pr32
+       members: Array.from(room.members.values(), ({id,name,mic,cam,consent,hand}) =>
+         ({id,name,mic,cam,consent,hand}))
+     });
+@@ -148,13 +141,11 @@
+       }
+       if(!room.members.has(me.id))return;
+       switch(m.type) {
+-<<<<<<< current
+         case 'clock':
+           if(room.session && room.session.id===m.sessionId && Number.isFinite(m.sent))
+             send(me,{type:'clock', sessionId:room.session.id, sent:m.sent,
+               elapsed:performance.now()-room.session.start});
+           break;
+-=======
+         case 'rotate': {
+           if(room.host!==me.id)return;
+           rooms.delete(room.invite);
+@@ -187,7 +178,6 @@
+           }
+           break;
+         }
+->>>>>>> pr32
+         case 'chat':
+           if (typeof m.text === 'string' && m.text.trim() && m.text.length <= 1500)
+             broadcast(room,{type:'chat', name:me.name, text:m.text.trim()});
+--- a/frontend/src/app/room/page.tsx
++++ b/frontend/src/app/room/page.tsx
+@@ -36,7 +36,6 @@
+
+ <header><a href="/" target="_blank" rel="noopener">◉ metingtask</a><span id="status" role="status">Chưa kết nối</span></header>
+ <main>
+-<<<<<<< current
+ <details id="recovery">
+ <summary>Khôi phục bản ghi trên máy này</summary>
+ <p>Mở lại đúng liên kết phòng trong cùng trình duyệt. Đoạn cuối có thể thiếu nếu trang bị đóng đột ngột. Các đoạn quá 24 giờ được xóa khi tìm lại.</p>
+@@ -44,20 +43,15 @@
+ <div id="savedAudio"></div>
+ </details>
+ <p id="saveStatus" role="status"></p>
+-<section id="lobby"><Entrance /></section>
+-<div id="retry" hidden><button id="cancelRetry">Hủy kết nối lại</button></div>
+-<div id="meeting" hidden>
+-<label><input type="checkbox" id="autoRetry" /> Tự vào lại khi đứt kết nối phòng. Mic và camera sẽ tắt, ghi âm cần đồng ý lại và quyền chủ phòng có thể thay đổi.</label>
+-<nav><button id="copy">Sao chép liên kết</button><span id="size"></span><span id="indicator" role="status"></span></nav>
+-=======
+ <section id="lobby">{meeting ? <Lobby meeting={meeting}/> : <p>Đang mở phòng…</p>}</section>
+ <section id="waiting" hidden>Đang chờ chủ phòng duyệt. Camera và micro chưa bật.
+   <button id="cancelWait">Hủy yêu cầu</button>
+ </section>
++<div id="retry" hidden><button id="cancelRetry">Hủy kết nối lại</button></div>
+ <div id="meeting" hidden>
++<label><input type="checkbox" id="autoRetry" /> Tự vào lại khi đứt kết nối phòng. Mic và camera sẽ tắt, ghi âm cần đồng ý lại và quyền chủ phòng có thể thay đổi.</label>
+ <section id="guestQueue" hidden><strong>Khách đang chờ</strong><div id="guestRequests"/></section>
+ <nav><button id="copy">Sao chép liên kết</button><button hidden id="rotate">Đổi liên kết</button><span id="expires"/><span id="size"></span><span id="indicator" role="status"></span></nav>
+->>>>>>> pr32
+ <div className="layout"><div>
+ <label><input id="focusVideo" type="checkbox" /> Ưu tiên âm thanh · Xem từng camera, vẫn nghe cả phòng</label>
+ <small id="cameraMode" role="status"></small>
+@@ -70,18 +64,13 @@
+   <button id="leave" className="red" onClick={()=>meeting?.dispose()}>Rời phòng</button>
+ </nav>
+ <section><strong>Ghi âm cuộc họp</strong>
+-<<<<<<< current
+ <p>Khi tất cả đồng ý, chủ phòng có thể lưu tiếng cả nhóm và khách có thể tự lưu micro của mình. Rút đồng ý sẽ dừng ghi. Không thu hình.</p>
+ <label><input id="consent" type="checkbox" /> Tôi đồng ý cho ghi âm nhóm, thu riêng từng micro và phiên âm cục bộ. Chủ phòng có thể lưu bản nhóm trên thiết bị riêng.</label>
+ <label id="groupOption" hidden><input type="checkbox" id="persistGroup" /> Lưu từng đoạn bản nhóm để khôi phục khi tải lại. Chỉ bật trên máy riêng vì người dùng chung trình duyệt có liên kết phòng có thể tải bản này.</label>
+-=======
+-<p>Chủ phòng có thể lưu tiếng của cả nhóm trên máy khi tất cả đồng ý. Rút đồng ý sẽ dừng ghi. Không thu hình.</p>
+-<label><input id="consent" type="checkbox" /> Tôi đồng ý cho ghi âm nhóm, thu riêng từng micro và phiên âm cục bộ</label>
+ <nav>
+   <button id="lockRoom" hidden>Khóa phòng</button>
+   <span id="lockState" role="status"></span>
+ </nav>
+->>>>>>> pr32
+ <nav><label id="splitOption" hidden><input type="checkbox" id="split" /> Thu riêng từng micro (tốn thêm bộ nhớ)</label><button id="record" hidden>Ghi âm nhóm</button><span id="approval"></span></nav>
+ <div id="backupOption" hidden><label><input type="checkbox" id="backup" /> Giữ bản dự phòng micro của tôi trên máy này khi cả phòng đang ghi. Tải xuống trước khi đóng trang.</label>
+ <label><input type="checkbox" id="persistMic" disabled /> Lưu từng đoạn để khôi phục sau khi tải lại. Người dùng chung trình duyệt có liên kết phòng có thể tải bản này. Chỉ bật trên máy riêng.</label></div>
+--- a/frontend/src/meeting.js
++++ b/frontend/src/meeting.js
+@@ -9,14 +9,10 @@
+ let local, ws, me, room, display, audio, recorder, ended=false;
+ const key=location.hash.slice(1);
+ const invited=!!location.hash;
+-<<<<<<< current
+-location.hash=key;
+-const saveRecording=recovery(key);
+-=======
++let saveRecording=recovery(key||crypto.randomUUID());
+ $('rotate').onclick=()=>{
+   if(confirm('Hủy liên kết cũ và các yêu cầu đang chờ?'))send('rotate');
+ };
+->>>>>>> pr32
+ function send(type,data={}){
+   if(ws?.readyState===1) ws.send(JSON.stringify({type,...data}));
+ }
+@@ -329,6 +325,7 @@
+   if(ended)return;
+   if(m.type==='invite'){
+     history.replaceState(null,'','#'+m.key);
++    saveRecording=recovery(m.key);
+     $('expires').textContent='Hạn mời: '+new Date(m.expires).toLocaleString('vi-VN');
+     $('copy').textContent='Sao chép liên kết';
+     return;
+@@ -438,12 +435,7 @@
+ }
+ function media(){
+   const mic=!!track('audio')?.enabled, cam=!!track('video')?.enabled;
+-<<<<<<< current
+-  $('mic').textContent=mic?'Tắt mic':'Bật mic';
+-  $('cam').textContent=cam?'Tắt hình':'Bật hình';
+-  $('mic').disabled=!track('audio') && !reopen.has('audio');
+-  $('cam').disabled=!track('video') && !reopen.has('video');
+-  return {mic,cam};
++  update({mic,cam,hasMic:!!track('audio')||reopen.has('audio'),hasCam:!!track('video')||reopen.has('video')}); return {mic,cam};
+ }
+ $('cancelRetry').onclick=()=>leave('Đã hủy kết nối lại.');
+ async function retrySignal(name){
+@@ -462,7 +454,7 @@
+   display?.stop();
+   display=null;
+   $('screen').textContent='Chia sẻ màn hình';
+-  $('tiles').querySelector('video').srcObject=local;
++  $('tiles').replaceChildren();devices={name,audio:false,video:false};
+   for(const peer of peers.values())peer.fig.remove();
+   peers.clear();
+   room=pending=me=timeline=null;
+@@ -475,9 +467,9 @@
+     try{openSignal(name)}catch{leave('Không thể mở kết nối.')}
+   },1000*2**attempt++);
+ }
+-function openSignal(name){
++function openSignal(name,moderated,code,onRetry){
+     const socket=ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/signal');
+-    ws.onopen=()=>!ended && socket===ws && send('join',{name,key,...media()});
++    ws.onopen=()=>{if(!ended && socket===ws)send('join',{name,key:location.hash.slice(1),moderated,code,mic:devices.audio,cam:devices.video});code=''};
+     let chain=Promise.resolve();
+     ws.onmessage=e=>{
+       if(ended || ws!==socket)return;
+@@ -499,56 +491,23 @@
+          $('autoRetry').checked && !display){
+         ws=null;
+         retrySignal(name).catch(()=>leave('Không thể kết nối lại.'));
+-      }else leave(e.code===4001?'Phòng đầy hoặc đang ghi âm.':'Đã ngắt kết nối.');
++      }else if(!attempt && !me && (e.code===4004 || e.code===4005)){
++        onRetry(e.code===4004?'Mật mã thiếu hoặc sai.':'Quá nhiều lần nhập sai. Vui lòng đợi một phút.');
++      }else leave('Không thể vào lại. Hãy mở liên kết còn hạn và nhập mật mã nếu cần.');
+     };
+-}
+-async function joinRoom({name,audio,video}){
+-  if(ended)throw Error('Disconnected');
+-  try{
+-    local=video||audio?await navigator.mediaDevices.getUserMedia({video,audio}):new MediaStream();
+-    tile(local,name+' · Bạn',true);
+-    openSignal(name);
+-=======
+-  update({mic,cam,hasMic:!!track('audio'),hasCam:!!track('video')});
+-  return {mic,cam};
+ }
+ $('cancelWait').onclick=()=>leave('Đã hủy yêu cầu.');
+ async function joinRoom({name,audio,video,moderated,code,onRetry}){
+   if(ended)throw Error('Disconnected');
+   try{
+-    devices={name,audio,video};
+-    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/signal');
+-    ws.onopen=()=>{
+-      send('join',{name,key,moderated,code,mic:audio,cam:video});
+-      code='';
+-    };
+-    let chain=Promise.resolve();
+-    ws.onmessage=e=>{
+-      chain=chain.then(()=>receive(JSON.parse(e.data))).catch(()=>leave('Lỗi kết nối phòng.'));
+-    };
+-    ws.onclose=e=>{
+-      if(ended)return;
+-      if(!me && (e.code===4004 || e.code===4005)){
+-        onRetry(e.code===4004?'Mật mã thiếu hoặc sai.':'Quá nhiều lần nhập sai. Vui lòng đợi một phút.');
+-        return;
+-      }
+-      const reasons={
+-        4001:'Phòng đã khóa, đầy hoặc đang ghi âm.',
+-        4002:'Yêu cầu bị từ chối hoặc phòng đã đóng.',
+-        4003:'Liên kết hết hạn hoặc phòng đã đóng. Hãy xin liên kết mới.'
+-      };
+-      leave(reasons[e.code] || 'Đã ngắt kết nối.');
+-    };
+->>>>>>> pr32
++    devices={name,audio,video};openSignal(name,moderated,code,onRetry);
+   }catch{
+     local?.getTracks().forEach(t=>t.stop());
+     throw Error('Unable to join');
+   }
+ }
+
+-<<<<<<< current
+-for(const [id,kind] of [['mic','audio'],['cam','video']]){
+-  $(id).onclick=async()=>{
++async function toggle(kind){const id=kind==='audio'?'mic':'cam';
+     const t=track(kind);
+     if(!t && reopen.has(kind)){
+       const stream=local;
+@@ -571,14 +530,6 @@
+       }finally{media()}
+     }else if(t)t.enabled=!t.enabled;
+     send('media',media());
+-  };
+-=======
+-function toggle(kind){
+-  const t=track(kind);
+-  if(!t || ended)return;
+-  t.enabled=!t.enabled;
+-  send('media',media());
+->>>>>>> pr32
+ }
+ async function share(next){
+   if(display){
+--- a/tests/browser.js
++++ b/tests/browser.js
+@@ -20,18 +20,13 @@
+       assert.equal((await fetch(base+path)).status,404);
+     }
+     assert.equal((await fetch(base+'/room.html')).headers.get('x-frame-options'),'DENY');
+-<<<<<<< current
+     let interrupt;
+-    async function enter(url,name){
+-      const ctx=await browser.newContext({permissions:['camera','microphone']});
+-=======
+     let roomCode;
+     async function enter(url,name,host){
+       const ctx=await browser.newContext({
+         permissions:['camera','microphone'],
+         ...(host ? {viewport:{width:390,height:844},isMobile:true,hasTouch:true} : {})
+       });
+->>>>>>> pr32
+       const page=await ctx.newPage();
+       if(process.env.WEAK_NETWORK==='1' && name==='Minh'){
+         await page.setViewportSize({width:390,height:844});
+@@ -39,11 +34,11 @@
+       }
+       if(name==='Thử lại')await page.routeWebSocket('**/signal',client=>{
+         const upstream=client.connectToServer();
+-        interrupt=async()=>{
++        let intentional=false;interrupt=async()=>{ intentional=true;
+           await upstream.close();
+           await client.close({code:1012,reason:'test restart'});
+         };
+-        upstream.onClose(()=>{});
++        upstream.onClose((code,reason)=>{if(!intentional)return client.close({code,reason})});
+       });
+       await page.addInitScript(()=>{
+         const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+@@ -98,9 +93,6 @@
+       const v=document.querySelectorAll('video')[1];
+       return v?.videoWidth>0 && v.srcObject.getAudioTracks()[0]?.readyState==='live';
+     });
+-<<<<<<< current
+-    if(process.env.WEAK_NETWORK==='1')await require('./weak-network').exercise(b);
+-=======
+     const previous=a.url().split('#')[1];
+     assert(await b.isHidden('#rotate'));
+     a.once('dialog', dialog=>dialog.accept());
+@@ -120,7 +112,7 @@
+       await control.click();
+       await b.waitForFunction(({id,initial})=>document.getElementById(id).textContent===initial,{id,initial});
+     }
+->>>>>>> pr32
++    if(process.env.WEAK_NETWORK==='1')await require('./weak-network').exercise(b);
+     await b.click('#hand');
+     await a.waitForFunction(()=>document.querySelector('#people').textContent.includes('✋'));
+     await b.fill('#text','Lan sẽ gửi báo cáo');
+@@ -221,7 +213,7 @@
+     await b.click('#append');
+     assert(!(await b.inputValue('#memo')).includes('đã rời phòng'));
+     assert.equal(await b.evaluate(async()=> (await indexedDB.databases()).some(x=>x.name==='meeting-mic')),false);
+-    const c=await enter(b.url(),'Mai');
++    const c=await enter(b.url(),'Mai',b);
+     assert(!await b.isChecked('#persistGroup'));
+     await b.check('#persistGroup');
+     await c.check('#backup');
+@@ -274,20 +266,9 @@
+     await d.waitForTimeout(1300);
+     await interrupt();
+     await d.waitForSelector('#retry');
+-    await d.waitForSelector('#meeting');
+-    await d.waitForSelector('#downloads a');
+-    assert(!await d.isChecked('#consent'));
+-    assert.equal(await d.textContent('#indicator'),'');
+-    assert.equal(await d.textContent('#mic'),'Bật mic');
+-    assert.equal(await d.textContent('#cam'),'Bật hình');
++    await d.waitForFunction(()=>document.querySelector('#status').textContent.includes('Không thể vào lại'));
++    assert(await d.isHidden('#meeting'));
+     assert.equal(await d.evaluate(()=>window.deviceRequests),1);
+-    assert.equal(await d.locator('#tiles video').first().evaluate(v=>v.srcObject.getTracks().length),0);
+-    await d.click('#mic');
+-    await d.getByRole('button',{name:'Tắt mic',exact:true}).waitFor();
+-    assert.equal(await d.evaluate(()=>window.deviceRequests),2);
+-    assert.equal(await d.textContent('#mic'),'Tắt mic');
+-    await interrupt();
+-    await d.click('#cancelRetry');
+     await d.waitForTimeout(1500);
+     assert(await d.isHidden('#meeting'));
+     console.log('Passed two-peer call, consent, download, notes, host transfer');
+--- a/tests/hub.test.js
++++ b/tests/hub.test.js
+@@ -55,11 +55,8 @@
+   check(!a.last().recording && a.last().members.every(x=>!x.consent),'revoke resets everyone');
+   for(const s of [a,b])s.emit('consent',{value:true});
+   a.emit('record',{value:true});
+-<<<<<<< current
+   check(a.last().sessionId!==sessionId,'fresh session');
+-=======
+   a.emit('lock',{value:true});
+->>>>>>> pr32
+   a.close();
+   check(b.last().host==='3' && removed.includes('1') && !b.last().recording,'host departure');
+   check(b.last().locked && join().code===4001,'lock survives host transfer');

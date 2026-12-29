@@ -61,3 +61,6 @@ room/page.tsx và meeting.js thêm lựa chọn thử lại kết nối /signal 
 
 ## test/weak-network trên #40
 tests/weak-network.js và tests/browser.js. CDP packetLoss không cho thấy gói mất ở WebRTC, do đó không dùng cờ này làm bằng chứng. Sau build, WEAK_NETWORK=1 node tests/browser.js đạt với Chromium 156. Nhận 595 gói, chủ động bỏ 29 khung trước giải mã, năng lượng âm thanh vẫn tăng. Chưa dùng điện thoại thật. Kiểm tra thêm Safari và mạng di động.
+
+## test/release-stack trên #45
+scripts/preview-stack.py và room-preview.patch dựng thư mục kiểm thử tạm, cố định mã của bảy nhánh. Cách chạy trong TESTING.md. Năm tệp xung đột khi kết hợp #32 với #45, đã xử lý cho bản thử, không thay đổi nhánh nguồn. Lần đầu Playwright chặn cả thông báo đóng từ máy chủ, sửa để chuyển tiếp khi không chủ động gây ngắt. Bản dựng lại từ đầu với npm ci --offline đạt npm test 110/110 (100 câu tiếng Việt theo quy tắc), ba bài âm thanh FFmpeg, build, WEAK_NETWORK=1 node tests/browser.js, node tests/accounts.js và node tests/assignees.js. Chromium nhận 601 gói, loại 30 khung trước giải mã. PostgreSQL và LiveKit cục bộ, giả lập email, Google, Whisper, Qwen và Kanban. Không tự merge. Chưa đánh giá bản công khai. Phiên thử tải dài đang dùng riêng bản #35.

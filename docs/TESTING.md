@@ -42,3 +42,23 @@ Chạy npm run test:browser với LiveKit cục bộ. Kiểm tra không có cơ 
 
 ### Giả lập mạng yếu
 Dùng Chromium hỗ trợ RTCRtpScriptTransform, LiveKit cục bộ và WEAK_NETWORK=1 npm run test:browser. Khách Minh dùng khung 390×844, đặt trễ 180 ms, tải xuống 125000 byte/s, tải lên 90000 byte/s. Bộ thử loại một trong 20 khung âm thanh trước giải mã trong 12 giây, kiểm tra số khung đã loại, số gói nhận và năng lượng âm thanh tăng trong khi thử và sau khi bỏ giới hạn. Không đánh đồng mất khung tại trình duyệt với mất gói mạng thực tế. Chưa đo độ rõ lời thoại.
+
+### Kiểm tra các PR cùng nhau
+
+Từ thư mục gốc chạy `python3 scripts/preview-stack.py` với Git và Python 3 trên Linux. Cần có sẵn các commit ghi trong script (#44, #45, #32, #46, #27, #47, #37 và tổ tiên tương ứng). Chỉ đọc các phiên bản đó và dựng bản thử riêng trong /tmp. Không lấy nội dung đang sửa, không đổi nhánh hoặc cập nhật Git. Chỉ dùng các tệp Markdown từ nhánh tài khoản. Bản dựng này dành cho kiểm thử, không phải nhánh phát hành.
+
+Khi đổi phiên bản, rà lại room-preview.patch. Các quyết định cần giữ gồm quyền vào phòng trước khi mở thiết bị, theo mã mời hiện hành khi lưu cục bộ, thu hồi đồng ý khi mất kết nối và không tự gửi lại mật mã. Chủ phòng cuối cùng rời phòng làm hết hiệu lực liên kết. Không tạo phòng mới nếu liên kết cũ bị từ chối. Trong bản thử tổng hợp, ca kết nối lại kiểm tra từ chối liên kết đã đóng, ca tự kết nối thành công và hủy nằm trên #40.
+
+Trong thư mục được in ra, cài npm ci và khai báo PostgreSQL thử riêng qua METING_DATABASE_URL (localhost với socket riêng dưới /tmp), METING_LOCAL_ACCOUNTS=1, CHROMIUM_PATH và LiveKit cục bộ theo README. Dùng dữ liệu giả. Không chạy trên dữ liệu chính thức.
+
+```sh
+npm run db:init
+npm test
+node --test tests/remix.test.mjs tests/long-audio.test.mjs tests/speakers.test.mjs
+npm run build
+WEAK_NETWORK=1 node tests/browser.js
+node tests/accounts.js
+node tests/assignees.js
+```
+
+Không dùng cấu hình tài khoản cục bộ trong môi trường công khai. Các dịch vụ email, Google, AI và Kanban được mô phỏng. Kết quả kiểm thử tương thích không thay thế việc rà soát và phê duyệt từng PR.
