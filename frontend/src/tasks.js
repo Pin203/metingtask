@@ -65,7 +65,7 @@ function failed(e){reset();say('Không ghi được. Kiểm tra quyền micro, H
 function voice(){
  try{
   const s=rec=new SR();s.lang='vi-VN';s.continuous=true;
-  s.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)$('source').value+=e.results[i][0].transcript.trim()+'\n'};
+  s.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)$('source').value+=e.results[i][0].transcript.trim()+'\n';$('source').dispatchEvent(new Event('input'))};
   s.onerror=()=>{voiceProblem=true;transcribing=false;say('Chép lời bị ngắt. Kiểm tra lại biên bản sau khi dừng.')};
   s.onend=()=>{if(transcribing&&s===rec){try{s.start()}catch{voiceProblem=true;transcribing=false}}};
   transcribing=true;s.start()
@@ -132,6 +132,7 @@ const replace=()=>!rows.length||confirm('Thay danh sách công việc hiện có
 $('demo').onclick=()=>{
  if(($('source').value||rows.length)&&!confirm('Thay nội dung hiện tại bằng mẫu?'))return;
  $('names').value='Lan, Minh, An';$('title').value='Chuẩn bị ra mắt';
+ $('source').dispatchEvent(new Event('input'));
  $('source').value='Lan sẽ gửi báo cáo trước thứ Sáu.\nMinh phụ trách kiểm tra giao diện vào ngày mai.\nCần chốt ngân sách.\nAn đã xong bản thiết kế.';
  rows=[];$('rules').click()
 };

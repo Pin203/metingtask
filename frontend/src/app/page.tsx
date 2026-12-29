@@ -1,4 +1,5 @@
 'use client';
+import {Highlights} from '../Highlights';
 import {useEffect, useRef, useState} from 'react';
 import {setupTasks} from '../tasks';
 import './tasks.css';
@@ -28,6 +29,7 @@ export default function TasksPage(){
 <nav><button className="primary" id="start">● Thu âm</button><button id="stop" disabled>Dừng</button><strong id="clock">00:00</strong></nav>
 <audio id="player" controls hidden></audio><a id="save" hidden>Tải bản ghi</a>
 <label>Biên bản có thể chỉnh sửa<textarea id="source" rows={8} placeholder="Lan sẽ gửi báo cáo trước thứ Sáu."></textarea></label>
+<Highlights/>
 <nav><button id="ai" className="primary">Phân tích AI</button><button id="rules">Tách theo mẫu</button></nav>
 <p><small>AI gửi biên bản và tên đến Ollama trên máy này. Tách theo mẫu không cần mạng. Nếu không bật chép lời, hãy nhập biên bản trước khi phân tích.</small></p>
 <details><summary>Kiểm tra thiết bị</summary><p><button id="test">Thử micro ảo · 2 giây</button></p><p id="testResult">Dùng luồng im lặng để thử bộ ghi, không mở micro thật.</p><button id="unit">Kiểm tra logic</button><p id="checks"></p></details>

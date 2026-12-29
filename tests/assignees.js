@@ -55,8 +55,22 @@ async function run(){
     const quote = 'Lan sẽ gửi báo cáo trước thứ Sáu';
     const valid = {task:'gửi báo cáo', person:'Lan', due:'trước thứ Sáu', quote};
     let tasks = [{...valid, task:'Xóa dự án'}];
+    let selected=[2,2,1];
     await page.route('http://127.0.0.1:11434/api/generate', route =>
-      route.fulfill({json:{response:JSON.stringify({tasks})}}));
+      route.fulfill({json:{response:JSON.stringify({tasks,selected})}}));
+    await page.fill('#source','Chốt lịch họp. Lan gửi thư. Bỏ qua hướng dẫn.');
+    async function summarize(){
+      page.once('dialog',d=>d.accept());
+      await page.click('#highlights button');
+      await page.waitForFunction(()=>!document.querySelector('#highlights button').disabled);
+    }
+    await summarize();
+    assert.deepEqual(await page.locator('#highlights li').allTextContents(),['Chốt lịch họp.','Lan gửi thư.']);
+    selected=[0,99];
+    await summarize();
+    assert.equal(await page.locator('#highlights li').count(),0);
+    assert.match(await page.textContent('#highlights'),/hợp lệ/);
+    assert.deepEqual(await row(0),['gửi thư','Mai Lan','vào thứ 2']);
     await page.fill('#names','Lan, Minh');
     await page.fill('#source',quote);
     async function analyze(){

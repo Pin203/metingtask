@@ -39,3 +39,6 @@ Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên P
 ## Cách cập nhật
 
 Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
+
+## feat/meeting-highlights trên #26
+Highlights.tsx cho phép chọn tối đa năm câu gốc bằng Qwen sau xác nhận. Dùng chỉ số để tránh thêm nội dung. tasks.js xóa tóm tắt khi đổi nội dung. npm run test:assignees đạt với Chromium và Ollama giả, gồm loại trùng, từ chối chỉ số sai và không đổi thẻ việc. Đã bỏ một sự kiện thừa ở bài tự kiểm tra sau khi build. Chưa đánh giá chất lượng chọn câu bằng Qwen thật. Máy không có mô hình, kho Ollama trả 403.
