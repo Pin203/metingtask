@@ -20,6 +20,13 @@ export default function RoomPage(){
 
 <header><a href="/" target="_blank" rel="noopener">◉ metingtask</a><span id="status" role="status">Chưa kết nối</span></header>
 <main>
+<details id="recovery">
+<summary>Khôi phục micro trên máy này</summary>
+<p>Mở lại đúng liên kết phòng trong cùng trình duyệt. Đoạn cuối có thể thiếu nếu trang bị đóng đột ngột. Các đoạn quá 24 giờ được xóa khi tìm lại.</p>
+<button id="recover">Tìm bản đã lưu</button>
+<div id="savedAudio"></div>
+</details>
+<p id="saveStatus" role="status"></p>
 <section id="lobby"><Entrance /></section>
 <div id="meeting" hidden>
 <nav><button id="copy">Sao chép liên kết</button><span id="size"></span><span id="indicator" role="status"></span></nav>
@@ -32,7 +39,8 @@ export default function RoomPage(){
 <p>Khi tất cả đồng ý, chủ phòng có thể lưu tiếng cả nhóm và khách có thể tự lưu micro của mình. Rút đồng ý sẽ dừng ghi. Không thu hình.</p>
 <label><input id="consent" type="checkbox" /> Tôi đồng ý cho ghi âm nhóm, thu riêng từng micro và phiên âm cục bộ</label>
 <nav><label id="splitOption" hidden><input type="checkbox" id="split" /> Thu riêng từng micro (tốn thêm bộ nhớ)</label><button id="record" hidden>Ghi âm nhóm</button><span id="approval"></span></nav>
-<label id="backupOption" hidden><input type="checkbox" id="backup" /> Giữ bản dự phòng micro của tôi trên máy này khi cả phòng đang ghi. Tải xuống trước khi đóng trang.</label>
+<div id="backupOption" hidden><label><input type="checkbox" id="backup" /> Giữ bản dự phòng micro của tôi trên máy này khi cả phòng đang ghi. Tải xuống trước khi đóng trang.</label>
+<label><input type="checkbox" id="persistMic" disabled /> Lưu từng đoạn để khôi phục sau khi tải lại. Người dùng chung trình duyệt có liên kết phòng có thể tải bản này. Chỉ bật trên máy riêng.</label></div>
 </section></div>
 <aside><h2>Trong phòng</h2><div id="people"></div><h2>Trò chuyện</h2>
 <div id="messages" aria-live="polite"></div><form id="send"><input aria-label="Tin nhắn" id="text" maxLength={1500} placeholder="Nhắn cả nhóm…" required /><button>Gửi</button></form></aside></div>

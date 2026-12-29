@@ -46,3 +46,6 @@ Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đ�
 
 ## feat/backup-sync trên #29 (47106be)
 hub.ts và meeting.js dùng mã phiên và mốc chung cho tên tệp nhóm, từng người và bản dự phòng. Trước đây khách luôn ở giây 0. Đo trước lúc tạo MediaRecorder khiến ca chậm 300 ms sai, chuyển sau khởi tạo đã đạt. Đã chạy npm test (6/6), npm run build, node tests/browser.js (Chromium hai người, hai lần thu, rút đồng ý, chuyển chủ), FOCUS_VIDEO=1 MIC_BACKUP=1 node tests/load.js với LiveKit cục bộ. 10 người giả lập cùng máy phát và nhận, mỗi người xem một camera từ xa. 20/20 tệp có tín hiệu và đủ 90% thời lượng, nhóm 59,4/60,032 giây. Chưa chứng minh cải thiện chất lượng, chưa thử 60 phút. Tiếp theo lưu từng đoạn có đồng ý, kiểm tra phục hồi và đo độ trôi âm thanh thực tế.
+
+## feat/local-recovery trên #33 (15fb2e3)
+recovery.js, meeting.js và room/page.tsx cho khách chọn lưu micro theo đoạn, tìm lại và xóa. Trước đây tải lại làm mất toàn bộ phần trong RAM. npm test 6/6, npm run build và node tests/browser.js đạt với LiveKit cục bộ. Chromium giải mã 1,98 giây từ hai đoạn sau khi tải lại giữa lúc thu. Đã thử không bật lưu, phòng khác và xóa. Phải kiểm tra giải mã vì có tệp chưa đảm bảo phát được. Chưa thử điện thoại, mất mạng thật, 60 phút hoặc khôi phục bản nhóm. Tiếp theo kiểm tra mất kết nối và bộ nhớ đầy.

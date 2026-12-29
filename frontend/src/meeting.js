@@ -1,3 +1,4 @@
+import {recovery} from './recovery';
 import * as LivekitClient from 'livekit-client';
 import subscriptions from '../subscriptions';
 import {transcribe} from '../voice';
@@ -9,6 +10,7 @@ let local, ws, me, room, display, audio, recorder, ended=false;
 const key=location.hash.slice(1)||crypto.randomUUID();
 const invited=!!location.hash;
 location.hash=key;
+const saveMic=recovery(key);
 function send(type,data={}){
   if(ws?.readyState===1) ws.send(JSON.stringify({type,...data}));
 }
@@ -205,6 +207,7 @@ let backup;
 function stopBackup(){
   if(backup?.state==='recording')backup.stop();
   if(backup)$('backup').checked=false;
+  if(backup)resetSave();
   backup=null;
 }
 function backupMic(){
@@ -215,20 +218,31 @@ function backupMic(){
     const parts=[];
     const own=new MediaRecorder(new MediaStream([mic]));
     const mark=markRecording('backup-'+me);
-    own.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+    const persist=saveMic(mark);
+    own.ondataavailable=e=>{
+      if(e.data.size){parts.push(e.data);persist(e.data)}
+    };
     own.onerror=()=>line('downloads','Không thu được bản dự phòng.');
     own.onstop=()=>{
       if(parts.length)offerRecording(new Blob(parts,{type:own.mimeType}),'Micro của tôi',mark());
     };
     own.start(1000);
+    $('persistMic').disabled=true;
     backup=own;
   }catch{line('downloads','Thiết bị không hỗ trợ ghi dự phòng.')}
 }
 // Stop local capture immediately, even when the server response is delayed.
 $('consent').addEventListener('change',e=>{
-  if(!e.target.checked){stopBackup();$('backup').checked=false}
+  if(!e.target.checked){stopBackup();resetSave();$('backup').checked=false}
 });
-$('backup').onchange=()=>{if(!$('backup').checked)stopBackup()};
+function resetSave(){
+  $('persistMic').checked=false;
+  $('persistMic').disabled=true;
+}
+$('backup').onchange=()=>{
+  if(!$('backup').checked){stopBackup();resetSave()}
+  else $('persistMic').disabled=false;
+};
 function stop(){
   stopBackup();
   separate=false;

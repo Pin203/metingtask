@@ -132,6 +132,38 @@ async function run(){
     await b.getByText('Lan đã rời phòng.',{exact:true}).waitFor();
     await b.click('#append');
     assert(!(await b.inputValue('#memo')).includes('đã rời phòng'));
+    assert.equal(await b.evaluate(async()=> (await indexedDB.databases()).some(x=>x.name==='meeting-mic')),false);
+    const c=await enter(b.url(),'Mai');
+    await c.check('#backup');
+    assert(!await c.isChecked('#persistMic'));
+    await c.check('#persistMic');
+    await c.check('#consent');
+    await b.check('#consent');
+    await b.click('#record');
+    await c.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('2 đoạn'));
+    await c.reload();
+    const other=await c.context().newPage();
+    await other.goto(base+'/room');
+    await other.waitForSelector('#enter');
+    await other.click('#recovery summary');
+    await other.click('#recover');
+    await other.waitForFunction(()=>document.querySelector('#savedAudio').textContent.includes('Chưa có'));
+    await other.close();
+    await c.waitForSelector('#enter');
+    await c.click('#recovery summary');
+    await c.click('#recover');
+    const recovered=c.locator('#savedAudio a');
+    const duration=await recovered.evaluate(async link=>{
+      const data=await (await fetch(link.href)).arrayBuffer();
+      return (await new OfflineAudioContext(1,1,16000).decodeAudioData(data)).duration;
+    });
+    assert(duration>1);
+    c.once('dialog',d=>d.accept());
+    await c.click('#savedAudio button');
+    await recovered.waitFor({state:'detached'});
+    await c.click('#recover');
+    await c.waitForFunction(()=>document.querySelector('#savedAudio').textContent.includes('Chưa có'));
+    console.log('Recovered seconds after reload',duration);
     console.log('Passed two-peer call, consent, download, notes, host transfer');
   }finally{server.kill();await browser?.close()}
 }

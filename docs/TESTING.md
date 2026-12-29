@@ -36,3 +36,6 @@ Với LiveKit thử cục bộ theo README, chạy npm run build rồi FOCUS_VID
 
 ### Đồng bộ bản dự phòng
 Với LiveKit cục bộ, chạy npm run test:browser. Chromium giả lập máy khách khởi tạo bộ ghi chậm 300 ms. Kiểm tra tên tệp có độ trễ ít nhất 290 ms, mã phiên chung với chủ phòng và mã nguồn nối được với bản thu riêng. Rút đồng ý rồi thu lần nữa phải đổi mã phiên. Đây là phép thử mốc khởi động, chưa đo vị trí tiếng nói trong tệp. Thử dài cần phát tín hiệu chung ở đầu, giữa và cuối cuộc gọi rồi so sánh vị trí thực tế sau giải mã.
+
+### Phục hồi cục bộ
+Chạy npm run test:browser với LiveKit cục bộ. Kiểm tra không có cơ sở dữ liệu meeting-mic khi chưa bật lưu. Khách chọn thu dự phòng và lưu từng đoạn, tải lại khi đã lưu hai đoạn. Mở phòng khác trong cùng trình duyệt để kiểm tra danh sách trống. Quay lại liên kết cũ, tìm và giải mã âm thanh trước khi vào phòng. Xóa rồi tìm lại phải trống. Cần thử thêm khi bộ nhớ đầy, trên Safari, khi mất mạng và ghi dài.
