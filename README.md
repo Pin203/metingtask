@@ -64,3 +64,13 @@ Mã TypeScript ở `backend/src/`. Chạy `npm run build:backend` để kiểm t
 Đọc [quy tắc](AGENTS.md) và [bàn giao](docs/HANDOFF.md) trước. Khi cần, xem [lộ trình](docs/ROADMAP.md), [quyết định kỹ thuật](docs/DECISIONS.md) hoặc [kiểm thử](docs/TESTING.md).
 
 > Tiếp tục Pin203/metingtask. Đọc AGENTS.md và docs/HANDOFF.md, đối chiếu nhánh hiện tại rồi làm việc ưu tiên đã thống nhất. Giải thích bằng tiếng Việt, chỉ tạo PR, không merge và không truy cập repo khác.
+
+### Ghép bản thu trên máy cá nhân
+
+Cần Node 22 và FFmpeg. Chỉ dùng các bản thu mà người tham gia đồng ý chia sẻ. Tạo thư mục riêng, đặt các tệp micro cùng lần ghi vào đó, giữ nguyên tên tải xuống. Chạy từ thư mục dự án.
+
+```sh
+node scripts/remix.mjs ketqua.wav thu/*_track-* thu/*_backup-*
+```
+
+Bỏ mẫu không có tệp tương ứng. Công cụ từ chối bản nhóm, bản chưa đồng bộ, tệp khác phiên và hai bản cùng loại của cùng người. Nếu một người có cả hai loại, dùng bản có thời lượng giải mã dài hơn, ưu tiên track khi bằng nhau. Căn theo mốc bắt đầu rồi ghép thành WAV mono 16 kHz. Không ghi đè. Cần nghe lại vì thời lượng không phát hiện được khoảng lặng bất thường hoặc sai lệch đồng hồ. Không khôi phục tiếng đã mất ở cả hai nguồn. Chỉ dùng tệp tin cậy. Chạy thử bằng `node --test tests/remix.test.mjs`.
