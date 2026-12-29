@@ -7,9 +7,9 @@ import type {Request, Response} from 'express';
 import {createHash, randomBytes, scrypt, timingSafeEqual} from 'node:crypto';
 import {Pool} from 'pg';
 
-const cookie = 'mt_local_session';
-const options = {httpOnly:true, sameSite:'strict' as const, path:'/account'};
-const lifetime = 12*60*60*1000;
+export const cookie = 'mt_local_session';
+export const options = {httpOnly:true, sameSite:'strict' as const, path:'/account'};
+export const lifetime = 12*60*60*1000;
 const digest = (value:string)=>createHash('sha256').update(value).digest();
 function readSession(req:Request){
   const token=req.headers.cookie?.match(/(?:^|;\s*)mt_local_session=([a-f0-9]{64})(?:;|$)/)?.[1];
@@ -64,8 +64,8 @@ export class AccountController {
   @Get('me')
   @Header('Cache-Control','no-store')
   async me(@Req() req:Request){
-    try{return {email:(await this.accounts.owner(req)).email}}
-    catch(error){if(error instanceof UnauthorizedException)return {email:null};throw error}
+    try{return {email:(await this.accounts.owner(req)).email,google:Boolean(process.env.METING_GOOGLE_ID && process.env.METING_GOOGLE_SECRET)}}
+    catch(error){if(error instanceof UnauthorizedException)return {email:null,google:Boolean(process.env.METING_GOOGLE_ID && process.env.METING_GOOGLE_SECRET)};throw error}
   }
 
   @Post('session')

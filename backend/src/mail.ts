@@ -66,7 +66,7 @@ export class MailController {
     const email=typeof data?.email==='string'?data.email.trim().toLowerCase():'';
     if(!email || email.length>254)throw new BadRequestException();
     // Keep both the response and the wait independent of mailbox delivery.
-    void this.accounts.db.query('SELECT id FROM meting.accounts WHERE email=$1 AND verified_at IS NOT NULL',[email])
+    void this.accounts.db.query('SELECT id FROM meting.accounts WHERE email=$1 AND google_subject IS NULL AND verified_at IS NOT NULL',[email])
       .then(({rows})=>rows.length?this.deliver(rows[0].id,email,'reset'):undefined)
       .catch(()=>console.warn('Password recovery unavailable'));
     return {ok:true};

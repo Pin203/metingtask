@@ -13,7 +13,8 @@ async function run(){
   await db.connect();
   const accounts=[randomUUID()+'@example.invalid',randomUUID()+'@example.invalid'];
   const password=randomUUID();
-  const server=fork(require.resolve('../backend/dist/main'),[],{silent:true,execArgv:['-r',require.resolve('./mailbox')],env:{...process.env,
+  const server=fork(require.resolve('../backend/dist/main'),[],{silent:true,execArgv:['-r',require.resolve('./mailbox'),'-r',require.resolve('./google-provider')],env:{...process.env,
+    METING_GOOGLE_ID:'client.invalid',METING_GOOGLE_SECRET:'dummy',
     METING_SMTP_HOST:'mail.invalid',METING_SMTP_USER:'test@example.invalid',METING_SMTP_PASSWORD:'dummy',
     HOST:'127.0.0.1',PORT:'0',METING_LOCAL_ACCOUNTS:'1',NODE_ENV:'test',
     LIVEKIT_URL:'ws://127.0.0.1:7880',LIVEKIT_API_KEY:'test',LIVEKIT_API_SECRET:'test'}});
@@ -108,6 +109,45 @@ async function run(){
     assert.equal((await signIn(password)).status(),401);
     assert.equal((await signIn(replacement)).status(),201);
     console.log('Passed verified email reset, revocation and replay denial');
+    const google=await browser.newPage();
+    accounts.push(randomUUID()+'@example.invalid');
+    let callback;
+    const sub=randomUUID();
+    let email=accounts[0];
+    let valid=false;
+    await google.route('https://accounts.google.com/**',async route=>{
+      const query=new URL(route.request().url()).searchParams;
+      assert.equal(query.get('code_challenge_method'),'S256');
+      assert(query.get('code_challenge'));
+      const claims={nonce:query.get('nonce'),email,email_verified:valid,sub};
+      callback=new URL(query.get('redirect_uri'));
+      assert.equal(callback.origin,base);
+      callback.searchParams.set('state',query.get('state'));
+      callback.searchParams.set('code',Buffer.from(JSON.stringify(claims)).toString('base64url'));
+      await route.fulfill({status:302,headers:{location:callback.href}});
+    });
+    async function signInGoogle(){
+      await google.goto(base);
+      await google.click('#account summary');
+      await Promise.all([
+        google.waitForEvent('framenavigated',f=>f.url()===base+'/' || f.url()===base+'/?login=failed'),
+        google.getByText('Đăng nhập bằng Google',{exact:true}).click()
+      ]);
+      await google.waitForLoadState();
+      return (await (await google.request.get(base+'/account/me')).json()).email;
+    }
+    valid=true;
+    assert.equal(await signInGoogle(),null); // Never bind by email alone.
+    email=accounts[2];
+    valid=false;
+    assert.equal(await signInGoogle(),null);
+    valid=true;
+    assert.equal(await signInGoogle(),email);
+    await google.request.post(base+'/account/logout',{headers:{origin:base},data:{}});
+    await google.request.get(callback.href);
+    assert.equal((await (await google.request.get(base+'/account/me')).json()).email,null);
+    assert.equal(await signInGoogle(),email);
+    console.log('Passed Google flow with mocked identity provider');
     console.log('Passed registration, login, origin, logout and expiry');
   }finally{
     server.kill();

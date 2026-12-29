@@ -6,16 +6,35 @@ import {useEffect,useState,type FormEvent} from 'react';
 export function Account(){
   const [email,setEmail]=useState<string|null>();
   const [register,setRegister]=useState(false);
+  const [google,setGoogle]=useState(false);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   useEffect(()=>{
     const controller=new AbortController();
     fetch('/account/me',{signal:controller.signal,cache:'no-store'})
-      .then(async r=>{if(r.ok)setEmail((await r.json()).email)})
+      .then(async r=>{if(r.ok){
+        const info=await r.json();
+        setEmail(info.email);
+        setGoogle(Boolean(info.google));
+        if(new URLSearchParams(location.search).get('login')==='failed'){
+          setMessage('Google chưa đăng nhập được. Nếu đã có tài khoản, dùng cách đăng nhập ban đầu.');
+          setRegister(false);
+        }
+      }})
       .catch(()=>{});
     return ()=>controller.abort();
   },[]);
   if(email===undefined)return null;
+  async function signInGoogle(){
+    setBusy(true);
+    try{
+      const response=await fetch('/account/google/start',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      if(!response.ok)throw Error();
+      const {url}=await response.json();
+      if(new URL(url).origin!=='https://accounts.google.com')throw Error();
+      location.assign(url);
+    }catch{setBusy(false);setMessage('Chưa mở được Google.')}
+  }
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     const form=event.currentTarget;
@@ -37,7 +56,7 @@ export function Account(){
     }catch{setMessage('Chưa kết nối được máy chủ.')}
     finally{setBusy(false)}
   }
-  return <details id="account">
+  return <details id="account" open={message.includes('Google chưa') || undefined}>
     <summary>{email || 'Tài khoản thử nghiệm · Có thể tiếp tục với tư cách khách'}</summary>
     <form onSubmit={submit}>
       {!email && <>
@@ -50,6 +69,7 @@ export function Account(){
       <button disabled={busy}>{email?'Đăng xuất':register?'Đăng ký':'Đăng nhập'}</button>
       <p role="status">{message}</p>
     </form>
+    {!email && google && <button disabled={busy} onClick={signInGoogle}>Đăng nhập bằng Google</button>}
     {!email && <ResetPassword/>}
     {email && <VerifyEmail key={email}/>}
     {email && <Notes key={email} email={email}/>}

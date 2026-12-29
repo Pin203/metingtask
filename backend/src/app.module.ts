@@ -1,3 +1,4 @@
+import {GoogleController} from "./google";
 import {MailController} from "./mail";
 import {NoteController} from './notes';
 import {AccountController,Accounts,LocalOnly} from './accounts';
@@ -7,7 +8,7 @@ import { LiveKitService } from './livekit.service';
 import { MeetingsService } from './meetings.service';
 
 @Module({
-  controllers: [AppController,AccountController,MailController,NoteController],
+  controllers: [AppController,GoogleController,AccountController,MailController,NoteController],
   providers: [LiveKitService, MeetingsService,Accounts,LocalOnly],
 })
 export class AppModule {}

@@ -27,3 +27,6 @@ Dùng `pg_restore --single-transaction --exit-on-error --no-owner --no-privilege
 
 ### Email thử nghiệm
 Chỉ dùng tài khoản localhost. Cập nhật schema thử bằng npm run db:init. Máy chủ dùng METING_SMTP_HOST, METING_SMTP_USER (địa chỉ gửi), METING_SMTP_PASSWORD cho SMTP TLS cổng 465. Không điền khóa vào mã nguồn. Không dùng dịch vụ thật khi chưa được phép. Khi chạy tests/accounts.js, tests/mailbox.js thay kết nối SMTP bằng hộp thư trong tiến trình. Chờ npm run build hoàn thành trước khi chạy. Mã 15 phút dùng một lần, chỉ lưu dấu băm, cách nhau ít nhất một phút mỗi lần gửi.
+
+### Google (tài khoản cục bộ)
+Chỉ bật khi có METING_GOOGLE_ID và METING_GOOGLE_SECRET ở máy chủ. Cần cấu hình chính xác URL chuyển hướng dạng http://127.0.0.1:4173/account/google/callback. Không đưa mã bí mật ra trình duyệt. Chỉ yêu cầu openid và email. Không liên kết tự động bằng email. Người dùng đã đăng ký bằng mật khẩu tiếp tục dùng mật khẩu. Bài tests/accounts.js chặn điều hướng Google, thay nhà cung cấp bằng tests/google-provider.js và chỉ dùng dữ liệu giả. Chưa thử đăng nhập với tài khoản thật.

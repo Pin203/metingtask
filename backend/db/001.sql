@@ -30,4 +30,5 @@ CREATE TABLE IF NOT EXISTS meting.account_tokens (
   sent_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY(account_id,purpose)
 );
+ALTER TABLE meting.accounts ADD COLUMN IF NOT EXISTS google_subject text UNIQUE;
 COMMIT;

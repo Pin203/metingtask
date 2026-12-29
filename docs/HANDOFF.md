@@ -45,3 +45,6 @@ mail.ts, VerifyEmail.tsx, Account.tsx và 001.sql thêm xác minh email sau đă
 
 ## feat/password-recovery trên #42
 mail.ts, accounts.ts, ResetPassword.tsx và tests/accounts.js thử quên mật khẩu với tài khoản đã xác minh. Thu hồi phiên và mã cũ trong cùng giao dịch, kiểm tra lại mật khẩu trước khi cấp phiên để tránh đăng nhập đồng thời. npm run build và node tests/accounts.js đạt với PostgreSQL cục bộ, Chromium và hộp thư giả. Từ chối mã đã dùng và mật khẩu cũ, giữ phiên của tài khoản còn lại. Chưa thử gửi thư thật, không bật công khai.
+
+## feat/google-login trên #43
+GoogleController dùng google-auth-library, PKCE, nonce, state một lần kèm cookie ngắn hạn, kiểm tra email đã xác minh, lưu Google subject riêng. Account.tsx chỉ hiển thị khi có cấu hình. 001.sql bổ sung cột, cập nhật bằng db:init. npm run build và node tests/accounts.js với PostgreSQL tạm đạt trước điều chỉnh hiển thị sau đăng xuất. Kiểm tra trùng email, email chưa xác minh, dùng lại callback và đăng nhập lại. Chờ chuyển trang hoàn tất thay vì chỉ đợi phản hồi. Nhà cung cấp giả, chưa kiểm thử thật. Kiểm tra tích hợp lại trên bản ghép tạm.
