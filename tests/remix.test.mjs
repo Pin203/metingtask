@@ -43,3 +43,28 @@ test('replace shorter microphone, preserve offset and reject mixed sessions',t=>
   assert.notEqual(run(short).status,0);
   assert.deepEqual(readFileSync(out),before);
 });
+
+test('only use the second source inside an aligned silent window',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'meting-repair-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const session=randomUUID(),person=randomUUID();
+  const file=(kind,offset)=>join(dir,'meeting-'+session+'_'+kind+'-'+person+'_'+offset+'ms_abc123.webm');
+  const primary=file('track',0),other=file('backup',500),out=join(dir,'fixed.wav');
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','sine=frequency=300:duration=4',
+    '-af',"volume=0:enable='between(t,1,3)'",'-c:a','libopus',primary]);
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','sine=frequency=600:duration=3','-c:a','libopus',other]);
+  const job=spawnSync(process.execPath,['scripts/remix.mjs',out,'--repair-silence',primary,other],{encoding:'utf8'});
+  assert.equal(job.status,0,job.stderr);
+  const bytes=execFileSync('ffmpeg',['-v','error','-i',out,'-f','s16le','-']);
+  function level(hz,time){
+    let x=0,y=0;
+    for(let i=time*16000;i<time*16000+1600;i++){
+      x+=bytes.readInt16LE(i*2)*Math.cos(2*Math.PI*i*hz/16000);
+      y+=bytes.readInt16LE(i*2)*Math.sin(2*Math.PI*i*hz/16000);
+    }
+    return Math.hypot(x,y)/1600;
+  }
+  assert(level(600,2)>300,job.stdout);
+  assert(level(300,0.75)>300 && level(600,0.75)<50);
+  assert(level(300,3.25)>300 && level(600,3.25)<50);
+});

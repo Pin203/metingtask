@@ -64,3 +64,6 @@ scripts/transcribe.mjs dùng FFmpeg đọc tuần tự thay vì giải mã cả 
 
 ## feat/speaker-timeline trên #39
 scripts/speakers.mjs dùng dữ liệu từng micro, track.mjs kiểm tra tên tệp chung với remix.mjs và transcribe.mjs hỗ trợ nhận mốc từ Whisper. node --test tests/{speakers,remix,long-audio}.test.mjs đạt 3/3 với FFmpeg và phản hồi giả lập. Từ chối tệp trùng nguồn trước khi gửi âm thanh. Đã kiểm tra lệch mốc qua ranh giới phút. Chưa xác minh với Whisper thật hoặc nhiều người dùng chung micro.
+
+## feat/repair-gaps trên #47
+scripts/remix.mjs có cờ --repair-silence. node --test tests/remix.test.mjs đạt 2/2. Thử hai nguồn lệch 500 ms và hai âm khác tần số, kiểm tra nguồn thứ hai chỉ phát trong khoảng lặng và nguồn chính giữ nguyên hai bên. Đây là thử âm tổng hợp. Chưa thử tiếng người hay xử lý trôi đồng hồ. Luôn nghe lại vì thuật toán không biết người nói cố ý im lặng.

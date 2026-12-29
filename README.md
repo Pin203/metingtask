@@ -82,3 +82,7 @@ Chạy Whisper.cpp với mô hình tiếng Việt ở 127.0.0.1 cổng 8080, có
 ### Biên bản theo từng micro
 
 Nếu Whisper cục bộ hỗ trợ verbose_json kèm segments và start theo giây, có thể chạy `node scripts/speakers.mjs --local-whisper loi.txt thu/*_track-*` với các micro đã được phép xử lý. Dùng đúng một tệp đã đồng bộ cho mỗi người, thay bản riêng bằng bản dự phòng nếu cần. Giữ nguyên tên tệp. Chương trình cộng độ lệch đầu tệp và sắp xếp lời theo thời gian. Đối chiếu sáu ký tự đầu mã micro với nhãn trong phòng. Đây là nguồn thu, không xác thực danh tính người nói. Người ngồi chung máy hoặc tiếng vọng có thể làm gán sai. Chỉ duyệt sau khi nghe lại.
+
+### Thử bù khoảng lặng từ bản dự phòng
+
+Chỉ dùng với sự đồng ý của người cung cấp cả hai bản. Ví dụ `node scripts/remix.mjs nghe-thu.wav --repair-silence thu/*_track-* thu/*_backup-*`. Tùy chọn này tìm khoảng âm dưới −60 dB kéo dài ít nhất một giây trên nguồn dài hơn, chừa 100 mili giây hai đầu và chỉ chèn phần trùng thời gian từ nguồn thứ hai cùng người. Các nguồn phải còn đúng mốc. Một khoảng im lặng có thể là chủ ý. Kiểm tra lại trước khi chia sẻ vì có thể thu cả tiếng nền, lời ngoài cuộc họp hoặc tiếng vọng. Không tự bật, không ghi đè. Không xử lý đoạn bị cắt mất thời lượng hoặc cả hai nguồn đều thiếu.
