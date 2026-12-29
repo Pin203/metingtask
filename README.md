@@ -20,6 +20,8 @@ npm start
 
 Mở http://127.0.0.1:4173/room và bấm Tạo phòng. Sau khi vào, dùng Sao chép liên kết để mời người thứ hai. Chọn thiết bị trước khi vào phòng. Chia sẻ màn hình sẽ tắt camera của bạn. Bật lại camera sau khi dừng chia sẻ nếu muốn.
 
+Khi tạo phòng, có thể chọn Tạo mật mã riêng. Sao chép mã ngẫu nhiên trước khi vào và chuyển cho khách bằng kênh riêng. Mã không nằm trong URL. Nếu mất mã, tạo phòng mới. Đổi liên kết không đổi mật mã. Sau 12 lần nhập sai trong một phút, cả phòng tạm ngưng nhận lượt thử mới cho đến khi số lần sai trong cửa sổ một phút giảm. Có thể đổi liên kết để hủy link cũ và mở lại lượt thử. Mật mã và phòng chờ có thể dùng cùng nhau. Chỉ dùng mạng cục bộ để thử, bắt buộc HTTPS và WSS khi triển khai.
+
 ### Kiểm tra
 
 - `npm test` kiểm tra logic phòng với socket giả, gồm ngưỡng 50 và 51.
@@ -64,5 +66,3 @@ Mã TypeScript ở `backend/src/`. Chạy `npm run build:backend` để kiểm t
 Đọc [quy tắc](AGENTS.md) và [bàn giao](docs/HANDOFF.md) trước. Khi cần, xem [lộ trình](docs/ROADMAP.md), [quyết định kỹ thuật](docs/DECISIONS.md) hoặc [kiểm thử](docs/TESTING.md).
 
 > Tiếp tục Pin203/metingtask. Đọc AGENTS.md và docs/HANDOFF.md, đối chiếu nhánh hiện tại rồi làm việc ưu tiên đã thống nhất. Giải thích bằng tiếng Việt, chỉ tạo PR, không merge và không truy cập repo khác.
-
-Khi tạo phòng, có thể chọn Tạo mật mã riêng. Sao chép mã ngẫu nhiên trước khi vào và chuyển cho khách bằng kênh riêng. Mã không nằm trong URL. Nếu mất mã, tạo phòng mới. Đổi liên kết không đổi mật mã. Sau 12 lần nhập sai trong một phút, cả phòng tạm ngưng nhận lượt thử mới cho đến khi số lần sai trong cửa sổ một phút giảm. Có thể đổi liên kết để hủy link cũ và mở lại lượt thử. Mật mã và phòng chờ có thể dùng cùng nhau. Chỉ dùng mạng cục bộ để thử, bắt buộc HTTPS và WSS khi triển khai.
