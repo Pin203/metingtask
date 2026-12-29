@@ -61,3 +61,6 @@ scripts/remix.mjs ghép micro cùng phiên. node --test tests/remix.test.mjs đ�
 
 ## feat/long-transcript trên #38
 scripts/transcribe.mjs dùng FFmpeg đọc tuần tự thay vì giải mã cả giờ vào RAM. node --test tests/long-audio.test.mjs kiểm tra tệp giả lập 3.601 giây, 61 yêu cầu giả lập và giữ lời đoạn đầu khi yêu cầu sau lỗi 503. Hai mock một lần cùng trỏ đến lần gọi kế tiếp nên đổi sang đếm lượt. Dịch vụ giả không chứng minh chất lượng AI. Không có mô hình trên máy, truy cập tệp mô hình Hugging Face trả 403. Chưa thử tiếng Việt thật.
+
+## feat/speaker-timeline trên #39
+scripts/speakers.mjs dùng dữ liệu từng micro, track.mjs kiểm tra tên tệp chung với remix.mjs và transcribe.mjs hỗ trợ nhận mốc từ Whisper. node --test tests/{speakers,remix,long-audio}.test.mjs đạt 3/3 với FFmpeg và phản hồi giả lập. Từ chối tệp trùng nguồn trước khi gửi âm thanh. Đã kiểm tra lệch mốc qua ranh giới phút. Chưa xác minh với Whisper thật hoặc nhiều người dùng chung micro.

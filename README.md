@@ -78,3 +78,7 @@ Bỏ mẫu không có tệp tương ứng. Công cụ từ chối bản nhóm, b
 ### Phiên âm tệp lớn trên máy cá nhân
 
 Chạy Whisper.cpp với mô hình tiếng Việt ở 127.0.0.1 cổng 8080, có FFmpeg và Node 22. Chỉ xử lý tệp tin cậy đã được đồng ý. Chạy `node scripts/transcribe.mjs ketqua.wav bienban.txt --local-whisper`. Dùng được với WAV, WebM, OGG, M4A. Công cụ gửi lần lượt từng phút cho Whisper cục bộ và ghi ngay văn bản kèm số giây vào tệp mới. Nếu dừng giữa chừng, kiểm tra phần đã lưu và dùng tên mới khi làm lại. Câu ở ranh giới hai phút có thể bị cắt. Rà lại tên, hạn và lời thoại trước khi phân việc. Giới hạn trên nút phiên âm trong trang họp vẫn giữ nguyên.
+
+### Biên bản theo từng micro
+
+Nếu Whisper cục bộ hỗ trợ verbose_json kèm segments và start theo giây, có thể chạy `node scripts/speakers.mjs --local-whisper loi.txt thu/*_track-*` với các micro đã được phép xử lý. Dùng đúng một tệp đã đồng bộ cho mỗi người, thay bản riêng bằng bản dự phòng nếu cần. Giữ nguyên tên tệp. Chương trình cộng độ lệch đầu tệp và sắp xếp lời theo thời gian. Đối chiếu sáu ký tự đầu mã micro với nhãn trong phòng. Đây là nguồn thu, không xác thực danh tính người nói. Người ngồi chung máy hoặc tiếng vọng có thể làm gán sai. Chỉ duyệt sau khi nghe lại.

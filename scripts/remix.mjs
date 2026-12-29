@@ -1,9 +1,8 @@
-import {basename,resolve,extname,dirname,join} from 'node:path';
+import {resolve,extname,dirname,join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {statSync,mkdtempSync,linkSync,rmSync} from 'node:fs';
 
-const uid='[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}';
-const pattern=new RegExp('^meeting-('+uid+')_(track|backup)-('+uid+')_([0-9]{1,8})ms_[a-f0-9]{6}[.](webm|ogg|m4a)$');
+import {trackInfo} from './track.mjs';
 const files=process.argv.slice(3);
 const output=process.argv[2];
 if(!files.length || files.length>100 || extname(output)!=='.wav')
@@ -11,9 +10,8 @@ if(!files.length || files.length>100 || extname(output)!=='.wav')
 let session;
 const speakers=new Map();
 for(const file of files){
-  const match=pattern.exec(basename(file));
-  if(!match || !statSync(file).isFile())throw Error('Cần tệp micro đã đồng bộ, giữ nguyên tên tải xuống.');
-  const [,id,source,person,offset,extension]=match;
+  const {session:id,source,person,offset,extension}=trackInfo(file);
+  if(!statSync(file).isFile())throw Error('Cần tệp âm thanh.');
   if(session && session!==id)throw Error('Không ghép hai phiên khác nhau.');
   session=id;
   const pair=speakers.get(person) || {};
