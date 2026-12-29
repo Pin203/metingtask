@@ -91,6 +91,16 @@ async function run(){
       assert.equal((await fs.stat(await (await download).path())).size,decoded.bytes);
       console.log(label,decoded);
     }
+    // A host-initiated stop must not carry the guest's opt-in into a later take.
+    await b.check('#backup');
+    await a.check('#consent');
+    await b.check('#consent');
+    await a.click('#record');
+    await b.waitForSelector('#indicator:not(:empty)');
+    await b.waitForTimeout(1200);
+    await a.click('#record');
+    await b.waitForFunction(()=>document.querySelectorAll('#downloads a').length===2);
+    assert(!await b.isChecked('#backup'));
     await a.click('#append');
     const opened=a.context().waitForEvent('page');
     await a.click('#tasks');
