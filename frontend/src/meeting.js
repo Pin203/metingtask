@@ -189,7 +189,7 @@ for(const event of [E.ParticipantConnected,E.ParticipantDisconnected,E.TrackPubl
   call.on(event,()=>queueMicrotask(refresh));
 }
 let retrying=false, attempt=0, retryTimer;
-const reopen=new Set();
+const reopen=new Set(), opening=new Set();
 call.on(E.Disconnected,()=>{if(!retrying)leave('Đã mất kết nối LiveKit.')});
 call.on(E.Reconnecting,()=>{
   connected=false;
@@ -208,6 +208,7 @@ async function connect(m){
     return leave('Không mở được thiết bị. Hãy kiểm tra quyền camera và micro.');
   }
   if(ended){local.getTracks().forEach(t=>t.stop());return}
+  if(!audio)reopen.add('audio');
   tile(local,name+' · Bạn',true);
   media();
   me=m.id;
@@ -447,7 +448,8 @@ function leave(reason){
 }
 function media(){
   const mic=!!track('audio')?.enabled, cam=!!track('video')?.enabled;
-  update({mic,cam,hasMic:!!track('audio')||reopen.has('audio'),hasCam:!!track('video')||reopen.has('video')}); return {mic,cam};
+  update({mic,cam,hasMic:!opening.has('audio') && (!!track('audio')||reopen.has('audio')),
+    hasCam:!opening.has('video') && (!!track('video')||reopen.has('video'))}); return {mic,cam};
 }
 $('cancelRetry').onclick=()=>leave('Đã hủy kết nối lại.');
 async function retrySignal(name){
@@ -519,12 +521,14 @@ async function joinRoom({name,audio,video,moderated,code,onRetry}){
   }
 }
 
-async function toggle(kind){const id=kind==='audio'?'mic':'cam';
+async function toggle(kind){
+    if(ended || opening.has(kind))return;
     const t=track(kind);
     if(!t && reopen.has(kind)){
       const stream=local;
       let next;
-      $(id).disabled=true;
+      opening.add(kind);
+      media();
       try{
         [next]=(await navigator.mediaDevices.getUserMedia({[kind]:true})).getTracks();
         if(ended || stream!==local || track(kind)){next.stop();return}
@@ -535,11 +539,14 @@ async function toggle(kind){const id=kind==='audio'?'mic':'cam';
         });
         if(ended || stream!==local){next.stop();return}
         reopen.delete(kind);
-        if(kind==='audio')$('backupOption').hidden=room.host===me;
+        if(kind==='audio'){
+          $('backupOption').hidden=room.host===me;
+          if(recorder)routeAudio(me,stream);
+        }
       }catch{
         if(next){next.stop();stream.removeTrack(next)}
         $('status').textContent='Không mở được thiết bị. Hãy kiểm tra quyền truy cập.';
-      }finally{media()}
+      }finally{opening.delete(kind);media()}
     }else if(t)t.enabled=!t.enabled;
     send('media',media());
 }

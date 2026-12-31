@@ -59,7 +59,7 @@ export default function Lobby({meeting}: {meeting: Meeting}) {
         </label>
       </div>
       <div className="text-sm text-teal-100" aria-live="polite">
-        {audio || video ? 'Thiết bị đã chọn chỉ bật khi bạn vào phòng.' : 'Bạn sẽ chỉ nghe và xem.'}
+        {audio || video ? 'Thiết bị đã chọn chỉ bật khi bạn vào phòng.' : 'Bạn sẽ chỉ nghe và xem. Có thể bật micro trong phòng.'}
       </div>
       {!invited && <label><input type="checkbox" id="moderated" checked={moderated}
         disabled={busy} onChange={e=>setModerated(e.target.checked)}/> Phòng chờ · Duyệt khách trước khi vào</label>}

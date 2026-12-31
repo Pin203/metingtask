@@ -258,6 +258,37 @@ async function run(){
     await c.click('#recover');
     await c.waitForFunction(()=>document.querySelector('#savedAudio').textContent.includes('Chưa có'));
     console.log('Recovered seconds after reload',duration);
+    const listener=await browser.newPage({permissions:['microphone']});
+    await listener.goto(base+'/room');
+    await listener.waitForSelector('#enter');
+    await listener.evaluate(()=>{
+      const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      window.requests=[];
+      navigator.mediaDevices.getUserMedia=async options=>{
+        window.requests.push(options);
+        if(window.requests.length===1)throw new DOMException('Denied','NotAllowedError');
+        return get(options);
+      };
+    });
+    await listener.fill('#name','Người nghe');
+    await listener.uncheck('#wantCam');
+    await listener.uncheck('#wantMic');
+    await listener.click('#enter');
+    await listener.waitForSelector('#meeting');
+    assert.deepEqual(await listener.evaluate(()=>window.requests),[]);
+    await listener.click('#mic');
+    await listener.waitForFunction(()=>window.requests.length===1 && !document.querySelector('#mic').disabled);
+    assert.equal(await listener.textContent('#mic'),'Bật mic');
+    await listener.click('#mic');
+    await listener.getByRole('button',{name:'Tắt mic',exact:true}).waitFor();
+    assert.deepEqual(await listener.evaluate(()=>window.requests),[{audio:true},{audio:true}]);
+    await listener.check('#consent');
+    await listener.click('#record');
+    await listener.waitForSelector('#indicator:not(:empty)');
+    await listener.waitForTimeout(1300);
+    await listener.click('#record');
+    await listener.waitForSelector('#downloads a');
+    await listener.close();
     const d=await enter(base+'/room','Thử lại');
     await d.check('#autoRetry');
     await d.check('#consent');

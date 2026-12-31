@@ -61,3 +61,7 @@ Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đ�
 
 #14 và #15 đã vào main. Trong frontend/src/assignees.ts, tách nhãn người nói khỏi nội dung phân tích nhưng giữ trích dẫn. Bỏ câu hỏi có dấu hỏi và một số mẫu phủ định. Chỉ bỏ việc bị hủy khi khớp duy nhất nội dung trong bản nháp. Đây là quy tắc theo mẫu, chưa hiểu mọi cách đổi ý. Không xóa thẻ trên máy chủ.
 Ba ca mới trong tests/assignees.test.mjs từng thất bại trước sửa. Sau sửa npm test đạt 10/10, npm run test:assignees đạt trên Chromium. Chưa chạy mô hình thật. Tiếp theo kiểm tra bằng chứng cho đề xuất AI, đặc biệt khi câu trích dẫn đúng nhưng hành động sai.
+
+## Vào phòng trước khi mở micro
+
+Nhánh feat/listen-first dựa trên main 0c22a10. Trước đây người bỏ chọn micro ở sảnh không thể bật sau đó. Nay dùng lại luồng mở thiết bị theo thao tác, chặn nhấn lặp trong lúc chờ. npm test, npm run build và WEAK_NETWORK=1 node tests/browser.js đạt. Đã thử vào không xin quyền, từ chối lần đầu, thử lại chỉ xin âm thanh và xuất bản ghi. Chưa thử điện thoại thật hay đo lại 50 người trên nhánh này. Tắt tiếng sau khi đã mở mic vẫn giữ luồng, khác với tham gia mà chưa mở mic.
