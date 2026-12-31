@@ -37,7 +37,10 @@ function tile(stream,name,self=false){
 }
 const track=kind=>kind==='video'&&display?display:local.getTracks().find(t=>t.kind===kind);
 const {Room,RoomEvent:E,Track}=LivekitClient;
-const call=new Room({dynacast:true});
+const call=new Room({
+  dynacast:true,
+  publishDefaults:{audioPreset:LivekitClient.AudioPresets.speech}
+});
 let page=0, pending, connected=false, mix, inputs=new Map();
 let pageSize=8;
 $('focusVideo').onchange=()=>{
@@ -464,7 +467,8 @@ $('consent').onchange=e=>send('consent',{value:e.target.checked});
 $('record').onclick=async()=>{
   if(room.recording){send('record',{value:false});return}
   try{
-    audio??=new AudioContext();
+    // Only the recording mix uses this context. Live playback stays on the media elements.
+    audio??=new AudioContext({latencyHint:"playback"});
     await audio.resume();
     send('record',{value:true});
   }catch{$('status').textContent='Trình duyệt không hỗ trợ ghi âm.'}

@@ -60,3 +60,6 @@ meeting.js và recording-clock.js báo trễ đồng hồ từ hai giây hoặc 
 
 ## test/multi-room trên #50
 tests/multi-room.js kiểm tra đồng thời các phòng, xem TESTING.md. Dùng một trình duyệt chung và nhiều bộ phát Web Audio ban đầu chỉ đo được 56/100 luồng ở 25 người. Đổi sang một trình duyệt mỗi phòng, tệp mic giả, chờ đồng ý từ máy chủ. Đo được 100/100 nhưng bão hòa CPU. Không nhầm việc vào đủ phòng với ghi đủ thời lượng. Tiếp theo giảm tải và đo lại.
+
+## perf/voice-mixing trên #51
+meeting.js dùng AudioPresets.speech 24 kbps thay cho mặc định nhạc 48 kbps, gợi ý latencyHint playback riêng cho bộ trộn bản nhóm. npm test 7/7, npm run build và node tests/browser.js đạt. tests/multi-room.js đạt 2×5, 5×2, 5×5 và 5×10 với hai nguồn/phòng. Lưu lượng nhận trong ca cuối giảm từ 7,40 còn 3,99 Mbps, thời lượng bản thu tăng từ 74–77% lên 93,55–94,32%. Hai thay đổi thử cùng nhau, CPU vẫn bão hòa. 50 người cùng phát vẫn lỗi thiết lập kết nối. Không coi 50 trang mở là 50 cuộc gọi đạt. Bước kế tiếp thử trên máy tách biệt, giữ nguyên tiêu chí nhận đủ nguồn và đo bằng lời nói có mốc.
