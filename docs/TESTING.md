@@ -29,3 +29,32 @@ Mười phiên Chromium dùng camera và micro giả trên cùng máy. Đo từ 
 Ghi số CPU, thời gian kết nối, thời lượng từng bản, lỗi và số máy thật. Bài này không đo mất gói, chia sẻ màn hình hay mạng di động. Vẫn cần kiểm thử phân tán trên nhiều thiết bị.
 
 Để so sánh với tải video thấp, chạy `LOW_VIDEO=1 node tests/load.js` trên cùng bản dựng. Riêng bài thử này giới hạn đầu vào camera giả ở 320×240 và 10 khung hình/giây. Vẫn yêu cầu đủ 10 nguồn và kiểm tra cả 11 bản ghi như mặc định.
+
+### Đối chiếu bản thu tại nguồn
+
+Với LiveKit thử cục bộ theo README, chạy npm run build rồi FOCUS_VIDEO=1 MIC_BACKUP=1 node tests/load.js. Bài này phân bổ mỗi phiên nhận video của một người khác, kiểm tra 11 bản của chủ phòng và 9 bản tại máy khách. Dùng AUDIO_ONLY=1 cho thử nghiệm 10 micro không camera. Bài mặc định vẫn nhận 8 video. Không gộp điểm các chế độ. Bản dự phòng thuộc từng người và không tự gửi cho chủ phòng. Luôn xin phép trước khi chia sẻ. Nếu đóng tab khi chưa tải thì bản lưu sẽ mất.
+
+### Đồng bộ bản dự phòng
+Với LiveKit cục bộ, chạy npm run test:browser. Chromium giả lập máy khách khởi tạo bộ ghi chậm 300 ms. Kiểm tra tên tệp có độ trễ ít nhất 290 ms, mã phiên chung với chủ phòng và mã nguồn nối được với bản thu riêng. Rút đồng ý rồi thu lần nữa phải đổi mã phiên. Đây là phép thử mốc khởi động, chưa đo vị trí tiếng nói trong tệp. Thử dài cần phát tín hiệu chung ở đầu, giữa và cuối cuộc gọi rồi so sánh vị trí thực tế sau giải mã.
+
+### Phục hồi cục bộ
+Chạy npm run test:browser với LiveKit cục bộ. Kiểm tra không có cơ sở dữ liệu meeting-mic khi chưa bật lưu. Khách chọn thu dự phòng và lưu từng đoạn, tải lại khi đã lưu hai đoạn. Mở phòng khác trong cùng trình duyệt để kiểm tra danh sách trống. Quay lại liên kết cũ, tìm và giải mã âm thanh trước khi vào phòng. Xóa rồi tìm lại phải trống. Cần thử thêm khi bộ nhớ đầy, trên Safari, khi mất mạng và ghi dài.
+
+### Hai lần thử 10 người trong một giờ
+
+Chromium dùng thiết bị giả trên cùng máy 4 CPU với LiveKit cục bộ. Mỗi người phát mic và camera, nhận chín nguồn âm thanh và xem một camera từ xa. Chạy sau build bằng `FOCUS_VIDEO=1 MIC_BACKUP=1 MEETING_SECONDS=3600 node tests/load.js`. Chủ phòng thu nhóm và 10 mic riêng, 9 khách chọn thu dự phòng. Chưa bật lưu IndexedDB trong bài tải này.
+
+| Thời lượng (giây) | decddb3, có tác vụ khác cùng máy | 0441c50, không build song song |
+| --- | ---: | ---: |
+| Cửa sổ đo | 3600,014 | 3600,015 |
+| Bản nhóm | 3556,26 | 3594,48 |
+| Mic chủ phòng | 3588,24 | 3597,60 |
+| 9 mic từ xa | 3568,02 | 3594,72 |
+| 9 dự phòng | 3584,94–3588,06 | 3597,54–3597,78 |
+
+Mỗi lần có đủ 20 tệp, có tín hiệu và vượt ngưỡng 90%. Lần hai đồng hồ âm thanh báo trễ 5,9 giây. Quét toàn bộ mẫu giải mã mono 16 kHz cho thấy khoảng liên tục có biên độ tuyệt đối không quá 0,001 dài nhất 0,34725 giây trong 20 tệp, riêng bản nhóm 0,09694 giây. Lần đầu chưa quét toàn bộ. Phiên điều khiển cloud gián đoạn ở lần hai, xác nhận tiến trình vẫn chạy và kiểm tra lại đủ 20 kết quả sau khi hoàn tất.
+
+Chênh lệch giữa đồng hồ và tệp không cho biết chính xác lời nào bị thiếu. Hai lần thử có tải nền khác nhau. Cảnh báo chỉ phát hiện trễ, chưa chứng minh nguyên nhân hoặc sửa được độ lệch. Trước khi phát hành cần đo bằng âm thanh đánh dấu theo thời gian trên thiết bị riêng qua mạng thực.
+
+### Giả lập mạng yếu
+Dùng Chromium hỗ trợ RTCRtpScriptTransform, LiveKit cục bộ và WEAK_NETWORK=1 npm run test:browser. Khách Minh dùng khung 390×844, đặt trễ 180 ms, tải xuống 125000 byte/s, tải lên 90000 byte/s. Bộ thử loại một trong 20 khung âm thanh trước giải mã trong 12 giây, kiểm tra số khung đã loại, số gói nhận và năng lượng âm thanh tăng trong khi thử và sau khi bỏ giới hạn. Không đánh đồng mất khung tại trình duyệt với mất gói mạng thực tế. Chưa đo độ rõ lời thoại.
