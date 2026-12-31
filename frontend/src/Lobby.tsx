@@ -2,13 +2,14 @@ import React, { useState, type FormEvent } from 'react';
 
 import './lobby.css';
 
-type JoinOptions = { name: string; audio: boolean; video: boolean; moderated:boolean; code:string; onRetry:(message:string)=>void };
+type JoinOptions = { name: string; audio: boolean; video: boolean; lite:boolean; moderated:boolean; code:string; onRetry:(message:string)=>void };
 type Meeting = { invited: boolean; join(options: JoinOptions): Promise<void> };
 
 export default function Lobby({meeting}: {meeting: Meeting}) {
   const [name, setName] = useState('');
   const [audio, setAudio] = useState(true);
   const [video, setVideo] = useState(true);
+  const [lite,setLite]=useState(false);
   const [code,setCode]=useState('');
   function generateCode(){
     const data=crypto.getRandomValues(new Uint8Array(12));
@@ -26,7 +27,7 @@ export default function Lobby({meeting}: {meeting: Meeting}) {
     setBusy(true);
     try {
       await meeting.join({
-        name: name.trim(), audio, video, moderated, code,
+        name: name.trim(), audio, video, lite, moderated, code,
         onRetry(message){
           setError(message);
           setBusy(false);
@@ -58,6 +59,10 @@ export default function Lobby({meeting}: {meeting: Meeting}) {
             onChange={e=>setVideo(e.target.checked)} /> Camera
         </label>
       </div>
+      <label>
+        <input id="cameraLite" type="checkbox" disabled={busy} checked={lite}
+          onChange={e=>setLite(e.target.checked)} /> Camera nhẹ · Phát hình nhỏ, tối đa 5 khung/giây và xem từng người
+      </label>
       <div className="text-sm text-teal-100" aria-live="polite">
         {audio || video ? 'Thiết bị đã chọn chỉ bật khi bạn vào phòng.' : 'Bạn sẽ chỉ nghe và xem.'}
       </div>

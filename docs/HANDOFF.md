@@ -21,6 +21,10 @@ Kiểm tra trạng thái PR trên GitHub trước khi làm. Các PR dưới đâ
 
 Tiếp theo, kiểm tra lại sau mỗi lần chủ dự án ghép PR và đo riêng thời lượng bản ghi của mỗi phòng trước khi tăng tải.
 
+## Camera nhẹ trên perf/camera-lite
+
+Xem [cấu hình và kết quả](CAMERA_LITE.md). npm test đạt 111, build và WEAK_NETWORK=1 node tests/browser.js đạt. Kiểm tra giới hạn khung hình và lựa chọn một camera từ sảnh. Đã thử 50 camera giả trong 5 phòng, đạt với hai micro mỗi phòng, hết hạn với mười micro. Dùng các máy tạo tải riêng cho bước tiếp theo.
+
 ## Lịch sử trước đợt rà soát
 
 - #12 đã vào main tại `fa83c9c`. #13 đã vào `feat/next-frontend`. Nhánh tài liệu `docs/agent-workflow` ở `3344382`.
