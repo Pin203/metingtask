@@ -7,6 +7,7 @@ const {wav}=require('../frontend/voice');
 const {setTimeout:sleep}=require('node:timers/promises');
 
 const count=Number(process.env.ROOMS||5), size=Number(process.env.PEERS||10);
+const isolate=process.env.ISOLATE_RECORDERS==='1';
 const audioOnly=process.env.AUDIO_ONLY==='1';
 const skipCameras=process.env.SKIP_CAMERAS==='1';
 const publishers=Number(process.env.PUBLISHERS||size);
@@ -93,18 +94,37 @@ async function run(){
     server.stderr.pipe(process.stderr);
     const [line]=await once(server.stdout,'data',{signal:AbortSignal.timeout(15000)});
     const url='http://127.0.0.1:'+String(line).trim().split(' ').pop()+'/room';
-    for(let r=0;r<count;r++){
+    // Linux only. Reserve the first available logical CPU for the five recording browsers.
+    let cores;
+    if(isolate){
+      const list=readFileSync('/proc/self/status','utf8').match(/^Cpus_allowed_list:\s*(.+)$/m)[1];
+      cores=list.split(',').flatMap(range=>{
+        const [a,b=a]=range.split('-').map(Number);
+        return Array.from({length:b-a+1},(_,i)=>a+i);
+      });
+      assert(cores.length>=4,'need at least four CPUs');
+      console.log('recorder CPU',cores.slice(0,1),'guest CPUs',cores.slice(1,4));
+    }
+    for(let i=0;i<count*(isolate?2:1);i++){
+      const r=i%count;
       const file=dir+'/'+r+'.wav';
       const samples=Float32Array.from({length:32000},(_,i)=>0.1*Math.sin(2*Math.PI*tones[r]*i/16000));
       writeFileSync(file,Buffer.from(wav(samples)));
-      browsers.push(await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,
+      let executablePath=process.env.CHROMIUM_PATH||undefined;
+      if(isolate){
+        const cpus=(i<count?cores.slice(0,1):cores.slice(1,4)).join(',');
+        executablePath=dir+'/browser-'+i;
+        writeFileSync(executablePath,'#!/bin/sh\nexec taskset -c '+cpus+' "$TEST_CHROMIUM" "$@"\n',{mode:0o700});
+      }
+      browsers.push(await chromium.launch({executablePath,
+      env:{...process.env,TEST_CHROMIUM:process.env.CHROMIUM_PATH||chromium.executablePath()},
       args:['--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling',
         '--disable-renderer-backgrounding','--use-fake-device-for-media-stream',
         '--use-file-for-fake-audio-capture='+file]}));
     }
     for(let i=0;i<size;i++){
       await all(rooms,async(pages,r)=>{
-        const p=await browsers[r].newPage({permissions:['microphone','camera']});
+        const p=await browsers[r+(isolate && i?count:0)].newPage({permissions:['microphone','camera']});
         p.setDefaultTimeout(90000);
         await p.addInitScript(devices,colors[r]);
         await p.goto(i?pages[0].url():url);

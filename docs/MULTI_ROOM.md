@@ -53,3 +53,15 @@ Kết quả một lượt mỗi cấu hình trên máy 4 CPU chạy cả LiveKit
 Hai lượt sau thất bại ở cả năm bản ghi theo ngưỡng 90%. Giảm lưu lượng chưa chứng minh giảm CPU hoặc cải thiện ghi âm. Với 50 người, đặt 30 giây nhưng thời gian ghi thực tế 53–65 giây do thao tác chậm. Phải tách máy phát tải và máy ghi trước khi kết luận giới hạn của máy chủ.
 
 Đối chứng SKIP_CAMERAS=1 ROOMS=5 PEERS=2 MEETING_SECONDS=15 đạt cả 5 bản ghi, 10 luồng âm và 0 hình, 2,02 CPU, 1,99 GiB, 0,49 Mbps.
+
+### Tách CPU cho trình duyệt ghi âm trên Linux
+
+Dùng taskset với ít nhất bốn CPU logic. Khởi chạy LiveKit cục bộ trên CPU 1–3 bằng cách đặt `taskset -c 1-3` trước lệnh chạy LiveKit. Sau khi build, chạy
+
+```sh
+ISOLATE_RECORDERS=1 AUDIO_ONLY=1 ROOMS=5 PEERS=10 PUBLISHERS=2 MEETING_SECONDS=60 taskset -c 0-3 node tests/multi-room.js
+```
+
+Mỗi phòng tách trình duyệt của chủ phòng (CPU 0) khỏi khách (CPU 1–3). Giới hạn này chỉ áp dụng khi thử tải, không thay đổi quyền của ứng dụng. Với hai người phát và tám người nghe mỗi phòng, 50 trang đã tham gia, 90 luồng âm thanh, không video, 3,91 CPU, 5,62 GiB, 4,28 Mbps. Năm bản ghi đạt lần lượt 62,76/64,90, 64,80/67,06, 64,50/66,86, 64,62/67,05 và 64,62/67,02 giây. Mẫu âm và chat đúng phòng. Đây là một lượt ngắn với tiếng giả.
+
+Khi bật cả 50 micro, lượt chỉ tách Chromium còn khoảng 75–78% thời lượng. Chia hai CPU cho máy ghi và hai CPU cho khách bị hết hạn sau 40 người. Cấu hình trên với 10 micro mỗi phòng cũng hết hạn sau 45 người. Cần máy tạo tải độc lập cho bài 450 luồng. Chưa thể kết luận công suất máy chủ.
