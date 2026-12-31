@@ -65,3 +65,7 @@ ISOLATE_RECORDERS=1 AUDIO_ONLY=1 ROOMS=5 PEERS=10 PUBLISHERS=2 MEETING_SECONDS=6
 Mỗi phòng tách trình duyệt của chủ phòng (CPU 0) khỏi khách (CPU 1–3). Giới hạn này chỉ áp dụng khi thử tải, không thay đổi quyền của ứng dụng. Với hai người phát và tám người nghe mỗi phòng, 50 trang đã tham gia, 90 luồng âm thanh, không video, 3,91 CPU, 5,62 GiB, 4,28 Mbps. Năm bản ghi đạt lần lượt 62,76/64,90, 64,80/67,06, 64,50/66,86, 64,62/67,05 và 64,62/67,02 giây. Mẫu âm và chat đúng phòng. Đây là một lượt ngắn với tiếng giả.
 
 Khi bật cả 50 micro, lượt chỉ tách Chromium còn khoảng 75–78% thời lượng. Chia hai CPU cho máy ghi và hai CPU cho khách bị hết hạn sau 40 người. Cấu hình trên với 10 micro mỗi phòng cũng hết hạn sau 45 người. Cần máy tạo tải độc lập cho bài 450 luồng. Chưa thể kết luận công suất máy chủ.
+
+### Thử toàn bộ camera với số micro riêng
+
+Sau khi có chế độ Camera nhẹ từ #65, thêm CAMERA_LITE=1 vào lệnh tách CPU, bỏ AUDIO_ONLY và SKIP_CAMERAS. Tất cả trang bật camera, PUBLISHERS chỉ giới hạn số người bật micro mỗi phòng. Bài thử kiểm tra mỗi trang có tăng bộ đếm khung hình mã hóa và giải mã. Với 5 phòng × 10 người, 2 micro mỗi phòng và 60 giây, tối thiểu 300 khung mã hóa và 299 khung giải mã. 10 micro mỗi phòng chưa đạt.

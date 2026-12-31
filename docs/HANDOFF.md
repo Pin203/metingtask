@@ -4,6 +4,8 @@
 
 ## Thử tải riêng trên test/isolated-recorders sau #62
 
+Đã thêm tùy chọn CAMERA_LITE=1 dành cho ứng dụng có #65. Xem [bài nhiều phòng](MULTI_ROOM.md) để tách số camera khỏi số micro.
+
 Xem [lệnh và kết quả](MULTI_ROOM.md). Tách CPU giúp kiểm tra kịch bản 5 phòng × 10 người, 2 người phát mỗi phòng trong 60 giây. Đã đạt, nhưng 10 người cùng phát chưa đạt. Không dùng kết quả ngắn thay cho kiểm tra 60 phút.
 
 ## Sau khi #53–61 vào main 0c22a10
