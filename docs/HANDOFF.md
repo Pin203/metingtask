@@ -2,6 +2,12 @@
 
 Đọc [AGENTS.md](../AGENTS.md) rồi đối chiếu Git và PR. Ưu tiên trạng thái thực tế nếu tài liệu đã cũ.
 
+## Thử tải riêng trên test/isolated-recorders sau #62
+
+Đã thêm tùy chọn CAMERA_LITE=1 dành cho ứng dụng có #65. Xem [bài nhiều phòng](MULTI_ROOM.md) để tách số camera khỏi số micro.
+
+Xem [lệnh và kết quả](MULTI_ROOM.md). Tách CPU giúp kiểm tra kịch bản 5 phòng × 10 người, 2 người phát mỗi phòng trong 60 giây. Đã đạt, nhưng 10 người cùng phát chưa đạt. Không dùng kết quả ngắn thay cho kiểm tra 60 phút.
+
 ## Sau khi #53–61 vào main 0c22a10
 
 Nhánh perf/room-budget thêm lựa chọn ngừng nhận camera. npm test đạt 111, npm run build và WEAK_NETWORK=1 node tests/browser.js đạt. Xem [kết quả tải](MULTI_ROOM.md). 5 × 2 đạt, 5 × 10 chỉ âm có đủ 450 luồng nhưng hụt hơn nửa thời lượng. Tách tải tạo bởi trình duyệt trước khi ước tính dung lượng. Chưa đo thiết bị thật.
