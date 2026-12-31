@@ -20,9 +20,26 @@ async function run(){
       assert.equal((await fetch(base+path)).status,404);
     }
     assert.equal((await fetch(base+'/room.html')).headers.get('x-frame-options'),'DENY');
-    async function enter(url,name){
-      const ctx=await browser.newContext({permissions:['camera','microphone']});
+    let interrupt;
+    let roomCode;
+    async function enter(url,name,host){
+      const ctx=await browser.newContext({
+        permissions:['camera','microphone'],
+        ...(host ? {viewport:{width:390,height:844},isMobile:true,hasTouch:true} : {})
+      });
       const page=await ctx.newPage();
+      if(process.env.WEAK_NETWORK==='1' && name==='Minh'){
+        await page.setViewportSize({width:390,height:844});
+        await require('./weak-network').watch(page);
+      }
+      if(name==='Thử lại')await page.routeWebSocket('**/signal',client=>{
+        const upstream=client.connectToServer();
+        let intentional=false;interrupt=async()=>{ intentional=true;
+          await upstream.close();
+          await client.close({code:1012,reason:'test restart'});
+        };
+        upstream.onClose((code,reason)=>{if(!intentional)return client.close({code,reason})});
+      });
       await page.addInitScript(()=>{
         const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
         window.deviceRequests=0;
@@ -43,31 +60,97 @@ async function run(){
       await page.check('#wantMic');
       assert.equal(await page.evaluate(()=>window.deviceRequests),0);
       await page.fill('#name',name);
+      if(!host){
+        await page.check('#moderated');
+        await page.check('#protect');
+        roomCode=await page.inputValue('#createdCode');
+        assert.equal(roomCode.length,24);
+      }else{
+        assert(!url.includes(roomCode));
+        await page.fill('#roomCode',roomCode==='A'.repeat(24)?'B'.repeat(24):'A'.repeat(24));
+        await page.click('#enter');
+        await page.getByText('Mật mã thiếu hoặc sai.',{exact:true}).waitFor({timeout:5000});
+        assert.equal(await page.evaluate(()=>window.deviceRequests),0);
+        assert.equal(await page.inputValue('#name'),name);
+        assert.equal(await page.inputValue('#roomCode'),'');
+        assert(await page.isEnabled('#enter'));
+        assert.equal(await host.locator('#guestRequests button').count(),0);
+        await page.fill('#roomCode',roomCode);
+      }
       await page.click('#enter');
+      if(host){
+        await page.waitForSelector('#waiting');
+        assert.equal(await page.evaluate(()=>window.deviceRequests),0);
+        await host.getByRole('button',{name:'Cho vào'}).click();
+      }
       await page.waitForSelector('#meeting');
       assert.equal(await page.evaluate(()=>window.deviceRequests),1);
       return page;
     }
     const a=await enter('http://127.0.0.1:'+port+'/room.html','Lan');
-    const b=await enter(a.url().replace('/room.html','/room'),'Minh');
+    const b=await enter(a.url().replace('/room.html','/room'),'Minh',a);
     for(const page of [a,b])await page.waitForFunction(()=>{
       const v=document.querySelectorAll('video')[1];
       return v?.videoWidth>0 && v.srcObject.getAudioTracks()[0]?.readyState==='live';
     });
+    const previous=a.url().split('#')[1];
+    assert(await b.isHidden('#rotate'));
+    a.once('dialog', dialog=>dialog.accept());
+    await a.click('#rotate');
+    await b.waitForFunction(old=>location.hash.slice(1)!==old,previous);
+    assert.equal(b.url().split('#')[1],a.url().split('#')[1]);
+    assert(await b.isHidden('#lockRoom'));
+    await a.click('#lockRoom');
+    await b.waitForSelector('#lockState:not(:empty)');
+    await a.getByRole('button',{name:'Mở khóa phòng'}).click();
+    await b.waitForSelector('#lockState:empty',{state:'attached'});
+    for(const id of ['mic','cam']){
+      const control=b.locator('#'+id);
+      const initial=await control.textContent();
+      await control.click();
+      await b.waitForFunction(({id,initial})=>document.getElementById(id).textContent!==initial,{id,initial});
+      await control.click();
+      await b.waitForFunction(({id,initial})=>document.getElementById(id).textContent===initial,{id,initial});
+    }
+    if(process.env.WEAK_NETWORK==='1')await require('./weak-network').exercise(b);
     await b.click('#hand');
     await a.waitForFunction(()=>document.querySelector('#people').textContent.includes('✋'));
     await b.fill('#text','Lan sẽ gửi báo cáo');
     await b.click('#send button');
     await a.waitForSelector('#messages p');
+    assert(await a.isHidden('#backupOption'));
+    assert(!await b.isChecked('#backup'));
+    await b.check('#backup');
     await a.check('#consent');
     assert(await a.isDisabled('#record'));
     await b.check('#consent');
+    await b.evaluate(()=>{
+      const Recorder=window.MediaRecorder;
+      window.MediaRecorder=class extends Recorder {
+        constructor(...args){
+          super(...args);
+          window.MediaRecorder=Recorder;
+          const until=performance.now()+300;
+          while(performance.now()<until){} // Simulate a slow guest device.
+        }
+      };
+    });
     await a.check('#split');
     await a.click('#record');
     await b.waitForSelector('#indicator:not(:empty)');
     await b.waitForTimeout(2000);
     await b.uncheck('#consent');
     await a.waitForFunction(()=>document.querySelectorAll('#downloads a').length===3);
+    await b.waitForSelector('#downloads a');
+    assert.equal(await b.locator('#downloads a').count(),1);
+    assert.match(await b.textContent('#downloads'),/Micro của tôi/);
+    assert(!await b.isChecked('#backup'));
+    const first=await b.getAttribute('#downloads a','download');
+    assert.match(first,/^meeting-[a-f0-9-]+_backup-[a-f0-9-]+_\d+ms_[a-f0-9]+\./);
+    assert(parseInt(first.split('_')[2])>=290);
+    const files=await a.locator('#downloads a').evaluateAll(links=>links.map(l=>l.download));
+    assert(files.every(f=>f.split('_')[0]===first.split('_')[0] && !f.includes('unsynced')));
+    assert(files.some(f=>f.includes(first.split('_')[1].replace('backup-','track-'))));
     for(const label of ['Bản ghi nhóm','Lan ·','Minh ·']){
       const link=a.locator('#downloads section').filter({hasText:label}).locator('a');
       const decoded=await link.evaluate(async el=>{
@@ -84,6 +167,39 @@ async function run(){
       assert.equal((await fs.stat(await (await download).path())).size,decoded.bytes);
       console.log(label,decoded);
     }
+    await a.check('#persistGroup');
+    await a.evaluate(()=>{
+      const add=IDBObjectStore.prototype.add;
+      IDBObjectStore.prototype.add=function(row,...args){
+        if(this.name==='parts' && row.seq===1){
+          IDBObjectStore.prototype.add=add;
+          throw new DOMException('Simulated quota','QuotaExceededError');
+        }
+        return add.call(this,row,...args);
+      };
+    });
+    // A host-initiated stop must not carry the guest's opt-in into a later take.
+    await b.check('#backup');
+    await a.check('#consent');
+    await b.check('#consent');
+    await a.click('#record');
+    await b.waitForSelector('#indicator:not(:empty)');
+    await a.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('đầy. Đã lưu 1 đoạn'));
+    await b.waitForTimeout(1200);
+    await a.click('#record');
+    await b.waitForFunction(()=>document.querySelectorAll('#downloads a').length===2);
+    assert(!await b.isChecked('#backup'));
+    await a.waitForFunction(()=>document.querySelectorAll('#downloads a').length===6);
+    const latest=a.locator('#downloads section').filter({hasText:'Bản ghi nhóm'}).last();
+    assert(await latest.locator('a').evaluate(async el=>{
+      const bytes=await (await fetch(el.href)).arrayBuffer();
+      return (await new OfflineAudioContext(1,1,16000).decodeAudioData(bytes)).duration>1.5;
+    }));
+    await a.click('#recovery summary');
+    await a.click('#recover');
+    await a.locator('#savedAudio section').filter({hasText:'1 đoạn'}).waitFor();
+    const second=await b.locator('#downloads a').nth(1).getAttribute('download');
+    assert.notEqual(first.split('_')[0],second.split('_')[0]);
     await a.click('#append');
     const opened=a.context().waitForEvent('page');
     await a.click('#tasks');
@@ -96,6 +212,65 @@ async function run(){
     await b.getByText('Lan đã rời phòng.',{exact:true}).waitFor();
     await b.click('#append');
     assert(!(await b.inputValue('#memo')).includes('đã rời phòng'));
+    assert.equal(await b.evaluate(async()=> (await indexedDB.databases()).some(x=>x.name==='meeting-mic')),false);
+    const c=await enter(b.url(),'Mai',b);
+    assert(!await b.isChecked('#persistGroup'));
+    await b.check('#persistGroup');
+    await c.check('#backup');
+    assert(!await c.isChecked('#persistMic'));
+    await c.check('#persistMic');
+    await c.check('#consent');
+    await b.check('#consent');
+    await b.click('#record');
+    await c.waitForFunction(()=>document.querySelector('#saveStatus').textContent.includes('2 đoạn'));
+    await c.reload();
+    await b.waitForFunction(()=>!document.querySelector('#persistGroup').checked);
+    await b.reload();
+    await b.waitForSelector('#enter');
+    await b.click('#recovery summary');
+    await b.click('#recover');
+    const group=b.locator('#savedAudio a');
+    assert.match(await group.getAttribute('download'),/_group_/);
+    assert(await group.evaluate(async el=>{
+      const data=await (await fetch(el.href)).arrayBuffer();
+      const buffer=await new OfflineAudioContext(1,1,16000).decodeAudioData(data);
+      return buffer.duration>1 && buffer.getChannelData(0).some(x=>Math.abs(x)>0.001);
+    }));
+    const other=await c.context().newPage();
+    await other.goto(base+'/room');
+    await other.waitForSelector('#enter');
+    await other.click('#recovery summary');
+    await other.click('#recover');
+    await other.waitForFunction(()=>document.querySelector('#savedAudio').textContent.includes('Chưa có'));
+    await other.close();
+    await c.waitForSelector('#enter');
+    await c.click('#recovery summary');
+    await c.click('#recover');
+    const recovered=c.locator('#savedAudio a');
+    const duration=await recovered.evaluate(async link=>{
+      const data=await (await fetch(link.href)).arrayBuffer();
+      return (await new OfflineAudioContext(1,1,16000).decodeAudioData(data)).duration;
+    });
+    assert(duration>1);
+    c.once('dialog',d=>d.accept());
+    await c.click('#savedAudio button');
+    await recovered.waitFor({state:'detached'});
+    await c.click('#recover');
+    await c.waitForFunction(()=>document.querySelector('#savedAudio').textContent.includes('Chưa có'));
+    console.log('Recovered seconds after reload',duration);
+    const d=await enter(base+'/room','Thử lại');
+    await d.check('#autoRetry');
+    await d.check('#consent');
+    await d.click('#record');
+    await d.waitForSelector('#indicator:not(:empty)');
+    await d.waitForTimeout(1300);
+    await interrupt();
+    await d.waitForSelector('#retry');
+    await d.waitForFunction(()=>document.querySelector('#status').textContent.includes('Không thể vào lại'));
+    assert(await d.isHidden('#meeting'));
+    assert.equal(await d.evaluate(()=>window.deviceRequests),1);
+    await d.waitForTimeout(1500);
+    assert(await d.isHidden('#meeting'));
     console.log('Passed two-peer call, consent, download, notes, host transfer');
   }finally{server.kill();await browser?.close()}
 }
