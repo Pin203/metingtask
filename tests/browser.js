@@ -59,6 +59,7 @@ async function run(){
       await page.check('#wantCam');
       await page.check('#wantMic');
       assert.equal(await page.evaluate(()=>window.deviceRequests),0);
+      if(name==='Minh')await page.check('#cameraLite');
       await page.fill('#name',name);
       if(!host){
         await page.check('#moderated');
@@ -85,6 +86,11 @@ async function run(){
       }
       await page.waitForSelector('#meeting');
       assert.equal(await page.evaluate(()=>window.deviceRequests),1);
+      assert.equal(await page.isChecked('#focusVideo'),name==='Minh');
+      if(name==='Minh'){
+        const fps=await page.evaluate(()=>document.querySelector('#tiles video').srcObject.getVideoTracks()[0].getSettings().frameRate);
+        assert(fps>0 && fps<=5,'light camera frame rate');
+      }
       return page;
     }
     const a=await enter('http://127.0.0.1:'+port+'/room.html','Lan');

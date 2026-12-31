@@ -199,11 +199,19 @@ call.on(E.Reconnecting,()=>{
 });
 call.on(E.Reconnected,()=>{connected=true;refresh()});
 let devices;
+let liteCamera=false;
+const smallCamera={width:{ideal:160},height:{ideal:120},frameRate:{ideal:5,max:5}};
+function publishOptions(kind){
+  if(kind==='audio')return {source:Track.Source.Microphone};
+  return liteCamera
+    ? {source:Track.Source.Camera,simulcast:false,videoEncoding:{maxBitrate:85000,maxFramerate:5}}
+    : {source:Track.Source.Camera,simulcast:true};
+}
 async function connect(m){
   $('waiting').hidden=true;
   const {name,audio,video}=devices;
   try{
-    local=video||audio?await navigator.mediaDevices.getUserMedia({video,audio}):new MediaStream();
+    local=video||audio?await navigator.mediaDevices.getUserMedia({video:video && liteCamera?smallCamera:video,audio}):new MediaStream();
   }catch{
     return leave('Không mở được thiết bị. Hãy kiểm tra quyền camera và micro.');
   }
@@ -214,10 +222,7 @@ async function connect(m){
   await call.connect(m.url,m.jwt,{autoSubscribe:false});
   if(ended)return call.disconnect();
   for(const t of local.getTracks()){
-    await call.localParticipant.publishTrack(t,{
-      source:t.kind==='audio'?Track.Source.Microphone:Track.Source.Camera,
-      simulcast:true
-    });
+    await call.localParticipant.publishTrack(t,publishOptions(t.kind));
   }
   connected=true;
   if(pending)await receive(pending);
@@ -319,6 +324,10 @@ let compact=false;
 let cameraChanges=Promise.resolve();
 function adjustCamera(size){
   const camera=local?.getVideoTracks()[0];
+  if(liteCamera){
+    $('cameraMode').textContent=camera?'Camera nhẹ đang bật.':'';
+    return;
+  }
   const next=size>=8;
   if(!camera || next===compact)return;
   compact=next;
@@ -509,9 +518,12 @@ function openSignal(name,moderated,code,onRetry){
     };
 }
 $('cancelWait').onclick=()=>leave('Đã hủy yêu cầu.');
-async function joinRoom({name,audio,video,moderated,code,onRetry}){
+async function joinRoom({name,audio,video,lite,moderated,code,onRetry}){
   if(ended)throw Error('Disconnected');
   try{
+    liteCamera=!!lite;
+    $('focusVideo').checked=liteCamera;
+    pageSize=liteCamera?1:8;
     devices={name,audio,video};openSignal(name,moderated,code,onRetry);
   }catch{
     local?.getTracks().forEach(t=>t.stop());
@@ -526,13 +538,10 @@ async function toggle(kind){const id=kind==='audio'?'mic':'cam';
       let next;
       $(id).disabled=true;
       try{
-        [next]=(await navigator.mediaDevices.getUserMedia({[kind]:true})).getTracks();
+        [next]=(await navigator.mediaDevices.getUserMedia({[kind]:kind==='video' && liteCamera?smallCamera:true})).getTracks();
         if(ended || stream!==local || track(kind)){next.stop();return}
         stream.addTrack(next);
-        await call.localParticipant.publishTrack(next,{
-          source:kind==='audio'?Track.Source.Microphone:Track.Source.Camera,
-          simulcast:true
-        });
+        await call.localParticipant.publishTrack(next,publishOptions(kind));
         if(ended || stream!==local){next.stop();return}
         reopen.delete(kind);
         if(kind==='audio')$('backupOption').hidden=room.host===me;
