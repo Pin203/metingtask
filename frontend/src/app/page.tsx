@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useRef} from 'react';
 import {setupTasks} from '../tasks';
+import {Account} from '../Account';
 import './tasks.css';
 
 export default function TasksPage(){
@@ -15,6 +16,7 @@ export default function TasksPage(){
   return <div id="workspace" inert>
 
 <header><b>metingtask</b><button id="demo">Dùng biên bản mẫu</button></header>
+<Account/>
 <h1>Họp xong, rõ việc.</h1>
 <small>Ghi lại cuộc họp · Đối chiếu câu gốc · Chốt việc theo người</small>
 <p id="msg" role="status">Dán nội dung hoặc thu âm để bắt đầu. Tải dữ liệu cần giữ trước khi đóng trang.</p>
