@@ -124,6 +124,11 @@ function checkPages(subscribe){
   }
   const camera=groups[0].slice(0,2);
   subscribe(camera,true);
+  subscribe(camera,true,true);
+  if(!camera[0].isDesired || camera[1].isDesired)throw Error('camera paused');
+  subscribe(groups[0],true,true);
+  if(!groups[0][2].isDesired)throw Error('screen paused');
+  subscribe(camera,true,false);
   if(!camera[1].isDesired)throw Error('camera restore');
 }
 test('subscribe to audio across pages and prioritize screens',()=>checkPages(require('../frontend/subscriptions')));

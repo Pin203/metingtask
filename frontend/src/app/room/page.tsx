@@ -54,6 +54,7 @@ export default function RoomPage(){
 <nav><button id="copy">Sao chép liên kết</button><button hidden id="rotate">Đổi liên kết</button><span id="expires"/><span id="size"></span><span id="indicator" role="status"></span></nav>
 <div className="layout"><div>
 <label><input id="focusVideo" type="checkbox" /> Ưu tiên âm thanh · Xem từng camera, vẫn nghe cả phòng</label>
+<label><input id="skipCameras" type="checkbox" /> Tiết kiệm dữ liệu · Ngừng nhận camera của người khác. Vẫn nghe và xem màn hình chia sẻ. Camera của bạn không đổi.</label>
 <small id="cameraMode" role="status"></small>
 <nav><button id="prev">← Trước</button><span id="page"></span><button id="next">Sau →</button><button id="sound">Bật tiếng phòng</button></nav><div id="tiles"></div>
 <nav className="tools">

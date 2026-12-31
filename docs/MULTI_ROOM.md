@@ -29,3 +29,27 @@ Cùng máy Linux 4 CPU, Chromium giả lập và LiveKit cục bộ. Các lệnh
 Ở các dòng trên, mẫu hình và âm chủ đạo đúng phòng, đúng danh sách và chat. Sau khi đóng trang khách ở phòng đầu, các phòng còn lại vẫn có chỉ báo ghi và xuất được âm thanh. Không thử cách ly database hay AI bằng bài này.
 
 **5 × 10 cùng phát chưa đạt.** Cả 50 trang vào phòng nhưng hết 90 giây đợi đủ nguồn âm và hình trước ghi. LiveKit ghi nhận NEGOTIATE_FAILED. Không suy ra máy chủ độc lập chỉ hỗ trợ từng đó người. Cần tách các máy phát tải, máy thu và LiveKit trước khi quyết định dung lượng triển khai. Với 50 người và hai nguồn mỗi phòng, bản thu còn ngắn 3,66–4,33 giây. Chưa đánh giá độ rõ lời nói hoặc chất lượng chép lời ở 24 kbps.
+
+### Đo chế độ tiết kiệm dữ liệu
+
+Chạy lần lượt trên cùng máy sau khi build xong.
+
+```sh
+ROOMS=5 PEERS=5 MEETING_SECONDS=15 node tests/multi-room.js
+SKIP_CAMERAS=1 ROOMS=5 PEERS=5 MEETING_SECONDS=15 node tests/multi-room.js
+AUDIO_ONLY=1 ROOMS=5 PEERS=10 MEETING_SECONDS=30 node tests/multi-room.js
+```
+
+Lượt đầu mỗi người xem một camera. Lượt thứ hai vẫn phát camera nhưng bỏ đăng ký nhận camera của người khác. Tùy chọn này không tắt camera của chính mình. Màn hình chia sẻ trên trang đang xem vẫn được nhận. Lượt cuối mọi người bỏ chọn Camera ngay từ sảnh. Hai lượt sau yêu cầu không có luồng hình nhận trong lúc đo và vẫn kiểm tra âm thanh, bản ghi và chat từng phòng. Không chia sẻ màn hình trong bài đo tải.
+
+Kết quả một lượt mỗi cấu hình trên máy 4 CPU chạy cả LiveKit và Chromium. Thời lượng là tỉ lệ giữa tệp giải mã và đồng hồ ghi thực tế, bao gồm cả thời gian chờ thao tác dừng. Lần khởi động đầu trước khi build xong hết hạn ở ô tên, đã chạy lại sau build.
+
+| Phòng × người | Chế độ | Âm / hình nhận | CPU | RAM GiB | Mbps | Thời lượng |
+|---|---|---|---|---|---|---|
+| 5 × 5 | Xem một camera | 100 / 25 | 3,99 | 3,20 | 4,30 | 90,2–91,5% |
+| 5 × 5 | Ngừng nhận camera | 100 / 0 | 4,00 | 3,17 | 3,95 | 81,0–86,8% |
+| 5 × 10 | Chỉ micro | 450 / 0 | 4,00 | 6,11 | 8,81 | 44,7–47,7% |
+
+Hai lượt sau thất bại ở cả năm bản ghi theo ngưỡng 90%. Giảm lưu lượng chưa chứng minh giảm CPU hoặc cải thiện ghi âm. Với 50 người, đặt 30 giây nhưng thời gian ghi thực tế 53–65 giây do thao tác chậm. Phải tách máy phát tải và máy ghi trước khi kết luận giới hạn của máy chủ.
+
+Đối chứng SKIP_CAMERAS=1 ROOMS=5 PEERS=2 MEETING_SECONDS=15 đạt cả 5 bản ghi, 10 luồng âm và 0 hình, 2,02 CPU, 1,99 GiB, 0,49 Mbps.

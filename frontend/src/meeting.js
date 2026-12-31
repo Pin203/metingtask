@@ -45,6 +45,7 @@ const call=new Room({
 });
 let page=0, pending, connected=false, mix, inputs=new Map();
 let pageSize=8;
+$('skipCameras').onchange=refresh;
 $('focusVideo').onchange=()=>{
   const first=page*pageSize;
   pageSize=$('focusVideo').checked?1:8;
@@ -171,7 +172,7 @@ function refresh(){
     p.fig.hidden=!visible;
     const remote=call.remoteParticipants.get(id);
     const pubs=Array.from(remote?.trackPublications.values()||[]);
-    const selected=subscriptions(pubs,visible);
+    const selected=subscriptions(pubs,visible,$('skipCameras').checked);
     for(const t of p.stream.getTracks())if(!selected.includes(t))p.stream.removeTrack(t);
     for(const t of selected)if(!p.stream.getTrackById(t.id))p.stream.addTrack(t);
     routeAudio(id,p.stream);

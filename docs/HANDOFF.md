@@ -2,6 +2,10 @@
 
 Đọc [AGENTS.md](../AGENTS.md) rồi đối chiếu Git và PR. Ưu tiên trạng thái thực tế nếu tài liệu đã cũ.
 
+## Sau khi #53–61 vào main 0c22a10
+
+Nhánh perf/room-budget thêm lựa chọn ngừng nhận camera. npm test đạt 111, npm run build và WEAK_NETWORK=1 node tests/browser.js đạt. Xem [kết quả tải](MULTI_ROOM.md). 5 × 2 đạt, 5 × 10 chỉ âm có đủ 450 luồng nhưng hụt hơn nửa thời lượng. Tách tải tạo bởi trình duyệt trước khi ước tính dung lượng. Chưa đo thiết bị thật.
+
 ## Điểm tiếp tục từ main af47b10
 
 Kiểm tra trạng thái PR trên GitHub trước khi làm. Các PR dưới đây đều nhắm vào main. Ưu tiên phòng họp trước kiểm thử nhiều phòng và tài khoản trước sao lưu. Các phần sửa chung vòng đời phòng và ghi âm được giữ cùng nhau để tránh ghi đè khi xử lý xung đột.
