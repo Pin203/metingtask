@@ -1,0 +1,4 @@
+### Sao lưu PostgreSQL
+Dùng Bash trên Linux, pg_dump và pg_restore tương thích với phiên bản máy chủ. Chọn đúng PGHOST, PGPORT, PGUSER, PGDATABASE của MetingTask, dùng tệp mật khẩu riêng được bảo vệ. Chạy `bash scripts/backup.sh /duong-dan-rieng/ban-moi.dump` trên ổ mã hóa. Tệp có email, mật khẩu đã băm và nội dung biên bản, chưa được mã hóa bởi script. Không chia sẻ hoặc đưa vào Git. Không sao lưu dữ liệu phiên và mã tài khoản tạm thời. Không có âm thanh lưu trong trình duyệt.
+
+Dùng `pg_restore --single-transaction --exit-on-error --no-owner --no-privileges --dbname=meting_restore_test /duong-dan-rieng/ban-moi.dump` vào cơ sở dữ liệu thử mới trống. Kiểm tra vai trò, chủ sở hữu, số dòng và quyền truy cập trước khi sử dụng. Không khôi phục đè dữ liệu đang chạy. Chạy `bash tests/pg-drill.sh` để thử hoàn toàn bằng dữ liệu mẫu trong Docker, không dùng kết nối thật.
