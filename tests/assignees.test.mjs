@@ -25,3 +25,28 @@ test('chỉ gợi ý tên gần âm, bỏ việc đã xong và câu phủ địn
   const rows = extract('mình sẽ gửi thư. Lam cần sửa bài. Lan đã xong. Lan không cần gửi thư.', ['Minh', 'Lan']);
   assert.deepEqual(rows.map(r => [r.person, r.options]), [['', ['Minh']], ['', ['Lan']]]);
 });
+
+test('giữ nhãn người nói nhưng giao cho người được nhắc', () => {
+  const quote = 'Minh: Lan sẽ gửi báo cáo';
+  const [row] = extract(quote, ['Lan','Minh']);
+  assert.deepEqual([row.person, row.task, row.quote], ['Lan','gửi báo cáo',quote]);
+});
+
+test('hai động từ trực tiếp có hai hạn riêng', () => {
+  const rows = extract('Nam làm giao diện trước thứ 5, Hùng hoàn thành API trước thứ 6.', ['Nam','Hùng']);
+  assert.deepEqual(rows.map(r=>[r.person,r.task,r.due]), [
+    ['Nam','làm giao diện','trước thứ 5'], ['Hùng','hoàn thành API','trước thứ 6']
+  ]);
+});
+
+test('bỏ câu hỏi, phủ định và yêu cầu hủy rõ ràng', () => {
+  for (const source of ['Lan sẽ không gửi báo cáo.', 'Nam sẽ làm API được không?', 'Lan sẽ gửi thư. Hủy việc gửi thư.']) {
+    assert.deepEqual(extract(source, ['Lan','Nam']), [], source);
+  }
+  assert.equal(extract('Lan sẽ gửi thư. Nam sẽ gửi thư. Hủy việc gửi thư.', ['Lan','Nam']).length, 2);
+});
+
+test('dấu hai chấm trong nội dung không phải nhãn người nói', () => {
+  const [row] = extract('Lan sẽ gửi báo cáo: doanh thu', ['Lan']);
+  assert.equal(row.task, 'gửi báo cáo: doanh thu');
+});

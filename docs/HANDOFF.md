@@ -24,3 +24,8 @@ Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên P
 ## Cách cập nhật
 
 Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
+
+## fix/task-extraction từ main 8c16a89
+
+#14 và #15 đã vào main. Trong frontend/src/assignees.ts, tách nhãn người nói khỏi nội dung phân tích nhưng giữ trích dẫn. Bỏ câu hỏi có dấu hỏi và một số mẫu phủ định. Chỉ bỏ việc bị hủy khi khớp duy nhất nội dung trong bản nháp. Đây là quy tắc theo mẫu, chưa hiểu mọi cách đổi ý. Không xóa thẻ trên máy chủ.
+Ba ca mới trong tests/assignees.test.mjs từng thất bại trước sửa. Sau sửa npm test đạt 10/10, npm run test:assignees đạt trên Chromium. Chưa chạy mô hình thật. Tiếp theo kiểm tra bằng chứng cho đề xuất AI, đặc biệt khi câu trích dẫn đúng nhưng hành động sai.
