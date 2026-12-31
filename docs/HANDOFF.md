@@ -9,6 +9,13 @@
 - Next.js xuất trang tĩnh ở / và /room. NestJS phục vụ cả liên kết /room.html cũ và WebSocket /signal. Xem [kiến trúc](ARCHITECTURE.md) khi cần. Trạng thái phòng ở RAM.
 - Mã điều khiển ở `frontend/src/meeting.js` và `frontend/src/tasks.js` vẫn cập nhật DOM trực tiếp. Không coi chuyển sang TypeScript là đã xong.
 
+
+## fix/ai-validation từ main 8c16a89
+
+#14 và #15 đã vào main. frontend/src/tasks.js yêu cầu cụm hành động nguyên văn, giữ trống người và hạn khi không đối chiếu được bằng bộ tách theo mẫu. Đổi lại một số cách diễn giải đúng cũng bị loại. Đây là kiểm tra văn bản, chưa xác minh được ý nghĩa hay mọi lần đổi ý. Luôn duyệt thủ công.
+
+Chạy npm run test:assignees đạt với Chromium và phản hồi Ollama giả lập trong tests/assignees.js. Câu đúng kèm việc bịa bị lọc, giữ danh sách cũ nếu mọi đề xuất đều bị loại. Tiếp theo đo với mô hình thật và dữ liệu tổng hợp.
+
 ## Bằng chứng và giới hạn
 
 Ở #14, Node 22.24.0, `npm test` đạt 6/6 gồm 3 ca mới trong `tests/assignees.test.mjs` (đã thêm vào package.json). `npm run test:assignees` build thành công và Chromium đạt trên / với `tests/assignees.js`. Đã kiểm tra hai hạn, câu gốc, gợi ý tên và chọn Mai Lan không tự duyệt. Giữ ca đảo thứ tự danh sách để phát hiện lỗi chọn tên đầu tiên. Không chạy lại cuộc gọi hay mô hình AI vì chỉ sửa quy tắc phân công.

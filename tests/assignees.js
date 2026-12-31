@@ -39,7 +39,32 @@ async function run(){
     await cards.first().getByRole('button', {name: 'Chọn Mai Lan', exact: true}).click();
     assert.equal((await row(0))[1], 'Mai Lan');
     assert.equal(await cards.first().locator('[type=checkbox]').isChecked(), false);
-    console.log('Passed assignee review');
+    // Intercept only the local AI route. No user data or running model required.
+    const quote = 'Lan sẽ gửi báo cáo trước thứ Sáu';
+    const valid = {task:'gửi báo cáo', person:'Lan', due:'trước thứ Sáu', quote};
+    let tasks = [{...valid, task:'Xóa dự án'}];
+    await page.route('http://127.0.0.1:11434/api/generate', route =>
+      route.fulfill({json:{response:JSON.stringify({tasks})}}));
+    await page.fill('#names','Lan, Minh');
+    await page.fill('#source',quote);
+    async function analyze(){
+      page.once('dialog', dialog=>dialog.accept());
+      await page.click('#ai');
+      await page.waitForFunction(()=>!document.querySelector('#ai').inert);
+    }
+    await analyze();
+    assert.deepEqual(await row(0), ['gửi thư','Mai Lan','vào thứ 2']);
+    assert.match(await page.textContent('#msg'), /giữ nguyên/);
+    tasks = [valid, {...valid,task:'Xóa dự án'}, {...valid,quote:'Lan gửi báo cáo'}];
+    await analyze();
+    assert.equal(await cards.count(),1);
+    assert.deepEqual(await row(0), ['gửi báo cáo','Lan','trước thứ Sáu']);
+    assert.equal(await cards.first().locator('[type=checkbox]').isChecked(),false);
+    await page.fill('#source','Minh: '+quote);
+    tasks = [{...valid,quote:'Minh: '+quote,person:'Minh'}];
+    await analyze();
+    assert.equal((await row(0))[1],'');
+    console.log('Passed assignee review and simulated AI checks');
   }finally{server.kill();await browser.close()}
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
