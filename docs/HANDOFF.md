@@ -2,7 +2,26 @@
 
 Đọc [AGENTS.md](../AGENTS.md) rồi đối chiếu Git và PR. Ưu tiên trạng thái thực tế nếu tài liệu đã cũ.
 
-## Điểm tiếp tục
+## Điểm tiếp tục từ main af47b10
+
+Kiểm tra trạng thái PR trên GitHub trước khi làm. Các PR dưới đây đều nhắm vào main. Ưu tiên phòng họp trước kiểm thử nhiều phòng và tài khoản trước sao lưu. Các phần sửa chung vòng đời phòng và ghi âm được giữ cùng nhau để tránh ghi đè khi xử lý xung đột.
+
+- [#53](https://github.com/Pin203/metingtask/pull/53) Kiểm soát vào phòng và phục hồi ghi âm khi mất kết nối (từ #19, #20, #22, #28, #29, #30, #31, #32, #33, #34, #35, #36, #40, #45, #50, #52).
+- [#54](https://github.com/Pin203/metingtask/pull/54) Kiểm thử nhiều phòng đồng thời và đo chất lượng bản thu (từ #51).
+- [#55](https://github.com/Pin203/metingtask/pull/55) Tài khoản, xác minh email và lưu biên bản riêng trên PostgreSQL (từ #23, #24, #25, #42, #43, #44).
+- [#56](https://github.com/Pin203/metingtask/pull/56) Sao lưu và kiểm tra khôi phục PostgreSQL (từ #41).
+- [#57](https://github.com/Pin203/metingtask/pull/57) Duyệt việc sau cuộc họp, xem đoạn liên quan và thử bảng Kanban cục bộ (từ #21, #26, #46).
+- [#58](https://github.com/Pin203/metingtask/pull/58) Kiểm thử nhận diện người được giao việc bằng tiếng Việt (từ #27).
+- [#59](https://github.com/Pin203/metingtask/pull/59) Đóng gói ứng dụng họp bằng Docker (từ #37).
+- [#60](https://github.com/Pin203/metingtask/pull/60) Xử lý bản thu ngoại tuyến, bù khoảng lặng và phiên âm theo micro (từ #38, #39, #47, #49).
+
+#19 đã ghép vào nhánh cũ, phần thiếu trên main nằm trong PR phòng họp. #48 là công cụ ghép thử các nhánh cũ, không dùng cho bộ mới. Giữ các nhánh cũ để đối chiếu.
+
+Đã mô phỏng ghép bằng git merge-tree, so mã với bản thử và kiểm tra git diff --check. Bản kết hợp qua npm run test:db, npm test (111), 4 kiểm thử âm thanh, npm run build, kiểm thử trình duyệt với mạng yếu giả lập, tài khoản, duyệt việc và 2 phòng × 2 người trong 10 giây. Chạy cục bộ với Chromium, LiveKit và PostgreSQL. Chưa xác nhận tải 5 phòng × 10 người, thiết bị thật, Google, email, Whisper hay Qwen thật. Không kết nối Fulltask. Chưa chạy lại Docker, phục hồi PostgreSQL hoặc bài ghi một giờ trong đợt này.
+
+Tiếp theo, kiểm tra lại sau mỗi lần chủ dự án ghép PR và đo riêng thời lượng bản ghi của mỗi phòng trước khi tăng tải.
+
+## Lịch sử trước đợt rà soát
 
 - #12 đã vào main tại `fa83c9c`. #13 đã vào `feat/next-frontend`. Nhánh tài liệu `docs/agent-workflow` ở `3344382`.
 - [PR #14](https://github.com/Pin203/metingtask/pull/14) từ `feat/assignee-parser` vào `docs/agent-workflow`, mã `d1ef3ee`. Mục 1 tách quy tắc từ `frontend/src/tasks.js` sang `frontend/src/assignees.ts`. Tên ngắn khớp đầu tiên từng che mất người khác cùng tên. Nay cần chọn khi có nhiều ứng viên.
