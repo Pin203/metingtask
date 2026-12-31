@@ -6,6 +6,7 @@
     "test": "node --test tests/hub.test.js tests/voice.test.js && node --experimental-strip-types --test tests/assignees.test.mjs",
     "test:assignees": "node tests/assignees.js",
     "test:browser": "node tests/browser.js",
+    "test:load": "npm run build && node tests/load.js",
     "build": "npm run build:backend && cd frontend && next build --webpack",
     "prestart": "npm run build",
     "pretest:browser": "npm run build",
