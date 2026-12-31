@@ -7,6 +7,8 @@ const {wav}=require('../frontend/voice');
 const {setTimeout:sleep}=require('node:timers/promises');
 
 const count=Number(process.env.ROOMS||5), size=Number(process.env.PEERS||10);
+const audioOnly=process.env.AUDIO_ONLY==='1';
+const skipCameras=process.env.SKIP_CAMERAS==='1';
 const publishers=Number(process.env.PUBLISHERS||size);
 const seconds=Number(process.env.MEETING_SECONDS||60);
 const colors=['#ee2222','#22ee22','#2222ee','#eeee22','#22eeee'];
@@ -36,8 +38,9 @@ function devices(color){
     return bytes;
   };
   const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-  navigator.mediaDevices.getUserMedia=async()=>{
+  navigator.mediaDevices.getUserMedia=async constraints=>{
     const mic=await get({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    if(!constraints.video)return mic;
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=120;
     const ctx=canvas.getContext('2d');
@@ -55,18 +58,19 @@ function devices(color){
   };
 }
 async function snapshot(p,r,member){
-  await p.waitForFunction(({n,color,room,audio})=>{
+  await p.waitForFunction(({n,color,room,audio,noVideo})=>{
     const tiles=[...document.querySelectorAll('#tiles figure')];
     if(tiles.length!==n || tiles.some(t=>!t.textContent.startsWith('R'+room+'-')))return false;
     const streams=tiles.slice(1).map(t=>t.querySelector('video'));
     if(streams.filter(v=>v.srcObject?.getAudioTracks()[0]?.readyState==='live').length!==audio)return false;
+    if(noVideo)return streams.every(v=>v.srcObject?.getVideoTracks().length===0);
     const visible=streams.filter(v=>v.offsetWidth && v.videoWidth);
     if(visible.length!==1)return false;
     const ctx=document.createElement('canvas').getContext('2d');
     ctx.drawImage(visible[0],0,0,1,1);
     const rgb=ctx.getImageData(0,0,1,1).data;
     return [0,1,2].every(i=>Math.abs(rgb[i]-parseInt(color.slice(1+i*2,3+i*2),16))<65);
-  },{n:size,color:colors[r],room:r,audio:publishers-Number(member<publishers)},{timeout:90000,polling:500});
+  },{noVideo:audioOnly||skipCameras,n:size,color:colors[r],room:r,audio:publishers-Number(member<publishers)},{timeout:90000,polling:500});
   return p.evaluate(()=>window.counters());
 }
 function resources(){
@@ -106,10 +110,11 @@ async function run(){
         await p.goto(i?pages[0].url():url);
         await p.fill('#name','R'+r+'-P'+i);
         await p.setChecked('#wantMic',i<publishers);
-        await p.setChecked('#wantCam',i<publishers);
+        await p.setChecked('#wantCam',!audioOnly && i<publishers);
         await p.click('#enter');
         await p.waitForSelector('#meeting');
         await p.check('#focusVideo');
+        if(skipCameras)await p.check('#skipCameras');
         pages.push(p);
       });
       console.log('joined',count*(i+1));
@@ -185,7 +190,7 @@ async function run(){
     }
     assert.equal(short,0,'short group recordings');
     assert.equal(streams.audio,count*publishers*(size-1));
-    assert.equal(streams.video,count*size);
+    assert.equal(streams.video,audioOnly||skipCameras?0:count*size);
     console.log('PASS');
   }finally{
     server.kill();

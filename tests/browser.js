@@ -93,6 +93,13 @@ async function run(){
       const v=document.querySelectorAll('video')[1];
       return v?.videoWidth>0 && v.srcObject.getAudioTracks()[0]?.readyState==='live';
     });
+    await a.check('#skipCameras');
+    await a.waitForFunction(()=>{
+      const s=document.querySelectorAll('video')[1].srcObject;
+      return !s.getVideoTracks().length && s.getAudioTracks()[0]?.readyState==='live';
+    });
+    await a.uncheck('#skipCameras');
+    await a.waitForFunction(()=>document.querySelectorAll('video')[1].srcObject.getVideoTracks()[0]?.readyState==='live');
     const previous=a.url().split('#')[1];
     assert(await b.isHidden('#rotate'));
     a.once('dialog', dialog=>dialog.accept());
