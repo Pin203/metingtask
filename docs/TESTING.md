@@ -55,3 +55,20 @@ Chromium dùng thiết bị giả trên cùng máy 4 CPU với LiveKit cục b�
 Mỗi lần có đủ 20 tệp, có tín hiệu và vượt ngưỡng 90%. Lần hai đồng hồ âm thanh báo trễ 5,9 giây. Quét toàn bộ mẫu giải mã mono 16 kHz cho thấy khoảng liên tục có biên độ tuyệt đối không quá 0,001 dài nhất 0,34725 giây trong 20 tệp, riêng bản nhóm 0,09694 giây. Lần đầu chưa quét toàn bộ. Phiên điều khiển cloud gián đoạn ở lần hai, xác nhận tiến trình vẫn chạy và kiểm tra lại đủ 20 kết quả sau khi hoàn tất.
 
 Chênh lệch giữa đồng hồ và tệp không cho biết chính xác lời nào bị thiếu. Hai lần thử có tải nền khác nhau. Cảnh báo chỉ phát hiện trễ, chưa chứng minh nguyên nhân hoặc sửa được độ lệch. Trước khi phát hành cần đo bằng âm thanh đánh dấu theo thời gian trên thiết bị riêng qua mạng thực.
+
+### Nhiều phòng đồng thời
+
+Cần Linux cgroup v2, Chromium, LiveKit cục bộ ở ws://127.0.0.1 và cấu hình theo README. Sau npm run build chạy lần lượt, mỗi lần đợi trình duyệt đóng hết.
+
+```sh
+ROOMS=2 PEERS=5 MEETING_SECONDS=15 node tests/multi-room.js
+ROOMS=5 PEERS=5 MEETING_SECONDS=30 node tests/multi-room.js
+ROOMS=5 PEERS=10 MEETING_SECONDS=60 node tests/multi-room.js
+ROOMS=5 PEERS=10 PUBLISHERS=2 MEETING_SECONDS=60 node tests/multi-room.js
+```
+
+Mỗi phòng dùng một Chromium với âm giả riêng, mỗi người một trang và ngữ cảnh. Người phát dùng camera giả 160×120 tối đa 5 khung/giây. Mỗi người xem một camera khác, nhận tất cả mic còn lại. Kiểm tra danh sách, tin nhắn, điểm màu của hình, số luồng RTP tăng byte và âm chủ đạo trong bản ghi nhóm. Ngắt một khách ở phòng đầu tiên, bốn phòng khác vẫn phải ghi. Không suy ra bảo mật tuyệt đối từ lấy mẫu. Mốc 90% tính theo đồng hồ MediaRecorder từng phòng, không theo thời gian ngủ của bài thử.
+
+CPU trung bình và RAM ẩn danh cuối khoảng đo bao gồm toàn bộ cgroup, cả máy chủ và trình duyệt. Mbps là tổng byte RTP nhận có thể đối chiếu, không gồm đầy đủ chi phí đường truyền. Không dùng kết quả để tính dung lượng máy chủ thật.
+
+Trước tối ưu trên 4 CPU, hai phòng năm người đạt 40 luồng âm thanh và 10 video trong bài thử sơ bộ 15 giây. Năm phòng năm người đạt 100 và 25, dùng 4 CPU, 3,11 GiB RAM ẩn danh và 8,16 Mbps, cả năm bản nhóm dưới 90%. Năm phòng mười người cùng phát đã có 50 trang vào phòng nhưng có lỗi NEGOTIATE_FAILED và hết 90 giây chờ bật nút ghi. Năm phòng mười người, hai người phát mỗi phòng, đạt 90 và 50, 4 CPU, 4,90 GiB, 7,40 Mbps. Bản nhóm dài 48,12–51 giây trên 64,46–66,99 giây. Chưa đủ cho ghi ổn định.

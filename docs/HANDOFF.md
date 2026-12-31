@@ -57,3 +57,6 @@ Chủ phòng có thể bật lưu bản nhóm theo đoạn. Tắt khi kết thú
 Chạy FOCUS_VIDEO=1 MIC_BACKUP=1 MEETING_SECONDS=3600 node tests/load.js trên decddb3, LiveKit local, Chromium 10 người giả lập trên một máy 4 CPU, mỗi người nhận một camera. Có chạy build và bài thử khác cùng máy trong một phần thời gian. Cửa sổ 3600,014 giây. 20/20 tệp giải mã có tín hiệu và vượt 90%. Nhóm 3556,26 giây (ngắn 43,754 giây), mic chủ phòng 3588,24 giây, 9 mic từ xa 3568,02 giây, 9 bản dự phòng 3584,94–3588,06 giây. Không suy ra số từ bị mất từ thời lượng. Ngưỡng 90% bỏ lọt sai lệch tích lũy.
 
 meeting.js và recording-clock.js báo trễ đồng hồ từ hai giây hoặc hơn 10% sau năm giây. tests/load.js quét khoảng lặng dài nhất, từ chối trên 5 giây với tín hiệu giả định kỳ. npm test 7/7 và npm run test:browser đạt. Lần hai trên 0441c50 không build song song đạt 20/20, nhóm 3594,48 giây, khoảng lặng dài nhất trên mọi tệp 0,34725 giây. Xem TESTING.md. Cảnh báo không tự phục hồi phần thiếu.
+
+## test/multi-room trên #50
+tests/multi-room.js kiểm tra đồng thời các phòng, xem TESTING.md. Dùng một trình duyệt chung và nhiều bộ phát Web Audio ban đầu chỉ đo được 56/100 luồng ở 25 người. Đổi sang một trình duyệt mỗi phòng, tệp mic giả, chờ đồng ý từ máy chủ. Đo được 100/100 nhưng bão hòa CPU. Không nhầm việc vào đủ phòng với ghi đủ thời lượng. Tiếp theo giảm tải và đo lại.
