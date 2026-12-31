@@ -5,18 +5,21 @@ async function run(){
   assert(/^ws:\/\/(127\.0\.0\.1|localhost):\d+$/.test(process.env.LIVEKIT_URL),
     'Use a local LiveKit test server only');
   const server=fork(require.resolve('../backend/dist/main'),[],{silent:true,env:{...process.env,HOST:'127.0.0.1',PORT:'0',PUBLIC_ORIGIN:''}});
-  let browser;
+  const browsers=[];
   try{
     const port=await new Promise((resolve,reject)=>{
       server.once('exit',()=>reject(Error('server failed')));
       server.stderr.pipe(process.stderr);
       server.stdout.once('data',line=>resolve(String(line).trim().split(' ').pop()));
     });
-    browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+    const launch=()=>chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
     const started=Date.now();
     const seconds=Number(process.env.MEETING_SECONDS || 60);
     assert(Number.isInteger(seconds) && seconds>=5);
     async function enter(url,index){
+      const browser=process.env.SEPARATE_BROWSERS==='1' || !browsers.length
+        ? await launch() : browsers[0];
+      if(!browsers.includes(browser))browsers.push(browser);
       const page=await browser.newPage({permissions:['camera','microphone']});
       if(process.env.LOW_VIDEO==='1'){
         await page.addInitScript(()=>{
@@ -89,7 +92,7 @@ async function run(){
     assert.deepEqual(failed,[],"Short or silent recordings: "+failed.join(", "));
   }finally{
     server.kill();
-    await browser?.close();
+    await Promise.all(browsers.map(b=>b.close()));
   }
 }
 run().catch(error=>{console.error(error);process.exitCode=1});

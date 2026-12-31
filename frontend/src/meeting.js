@@ -203,8 +203,18 @@ function start(){
   for(const [id,p] of peers)routeAudio(id,p.stream);
   if(!inputs.size)throw Error('Không có micro');
   const destination=mix;
+  const audioClock=audio;
+  const started=performance.now(), audioStart=audioClock.currentTime;
+  let warned=false;
+  const checkClock=()=>{
+    const seconds=(performance.now()-started)/1000;
+    if(!warned && seconds>=5 && audioClock.currentTime-audioStart < 0.9*seconds){
+      warned=true;
+      line('downloads','Âm thanh xử lý chậm, bản ghi có thể bị thiếu. Hãy giảm số camera và kiểm tra lại trước khi chép lời.');
+    }
+  };
   const r=new MediaRecorder(mix.stream), parts=[];
-  r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  r.ondataavailable=e=>{if(e.data.size)parts.push(e.data);checkClock()};
   r.onerror=()=>send('record',{value:false});
   r.onstop=()=>{
     destination.stream.getTracks().forEach(t=>t.stop());
@@ -214,6 +224,24 @@ function start(){
   };
   r.start(500);
   recorder=r;
+}
+let compact=false;
+let cameraChanges=Promise.resolve();
+function adjustCamera(size){
+  const camera=local?.getVideoTracks()[0];
+  const next=size>=8;
+  if(!camera || next===compact)return;
+  compact=next;
+  // Camera configuration must never block a consent withdrawal.
+  cameraChanges=cameraChanges.then(async()=>{
+    if(ended || compact!==next)return;
+    await camera.applyConstraints(next ? {
+      width:{ideal:160}, height:{ideal:120}, frameRate:{ideal:5,max:5}
+    } : {});
+    $('cameraMode').textContent=next?'Camera tiết kiệm khi phòng có từ 8 người.':'';
+  }).catch(()=>{
+    $('cameraMode').textContent='Thiết bị không hỗ trợ điều chỉnh camera.';
+  });
 }
 async function receive(m){
   if(ended)return;
@@ -228,6 +256,7 @@ async function receive(m){
   if(!me){pending=m;return}
   room=m;
   if(!m.recording)stop();
+  adjustCamera(m.members.length);
   $('lobby').hidden=true;
   $('meeting').hidden=$('notes').hidden=false;
   $('size').textContent=m.members.length+'/50';
