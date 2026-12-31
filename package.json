@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "start": "node backend/dist/main.js",
-    "test": "node --test tests/hub.test.js tests/voice.test.js && node --experimental-strip-types --test tests/assignees.test.mjs",
+    "test": "node --test tests/hub.test.js tests/voice.test.js && node --experimental-strip-types --test tests/assignees.test.mjs tests/vietnamese.test.mjs",
     "test:assignees": "node tests/assignees.js",
     "test:browser": "node tests/browser.js",
     "test:load": "npm run build && node tests/load.js",
