@@ -94,6 +94,10 @@ async function run(){
       return v?.videoWidth>0 && v.srcObject.getAudioTracks()[0]?.readyState==='live';
     });
     const previous=a.url().split('#')[1];
+    await a.check('#followSpeaker');
+    assert(await a.isChecked('#focusVideo'));
+    await a.uncheck('#focusVideo');
+    assert(!await a.isChecked('#followSpeaker'));
     assert(await b.isHidden('#rotate'));
     a.once('dialog', dialog=>dialog.accept());
     await a.click('#rotate');

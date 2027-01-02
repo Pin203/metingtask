@@ -1,3 +1,4 @@
+import followSpeaker from '../follow-speaker';
 import clockLag from '../recording-clock';
 import {recovery} from './recovery';
 import * as LivekitClient from 'livekit-client';
@@ -41,11 +42,12 @@ const track=kind=>kind==='video'&&display?display:local.getTracks().find(t=>t.ki
 const {Room,RoomEvent:E,Track}=LivekitClient;
 const call=new Room({
   dynacast:true,
-  publishDefaults:{audioPreset:LivekitClient.AudioPresets.speech}
+  publishDefaults:{dtx:true,audioPreset:LivekitClient.AudioPresets.speech}
 });
 let page=0, pending, connected=false, mix, inputs=new Map();
 let pageSize=8;
 $('focusVideo').onchange=()=>{
+  $('followSpeaker').checked=false;
   const first=page*pageSize;
   pageSize=$('focusVideo').checked?1:8;
   page=Math.floor(first/pageSize);
@@ -160,6 +162,20 @@ function routeAudio(id,stream){
 }
 function refresh(){
   if(!room || ended)return;
+  if($('followSpeaker').checked){
+    const people=Array.from(peers.keys(),id=>{
+      const remote=call.remoteParticipants.get(id);
+      const live=source=>{
+        const pub=remote?.getTrackPublication(source);
+        return !!pub && !pub.isMuted;
+      };
+      return {id,camera:live(Track.Source.Camera) && room.members.some(m=>m.id===id && m.cam),
+        screen:live(Track.Source.ScreenShare)};
+    });
+    const now=performance.now();
+    const next=followSpeaker(people,call.activeSpeakers.map(p=>p.identity),page,now,lastChange);
+    if(next!==page){page=next;lastChange=now}
+  }
   const pages=Math.max(1,Math.ceil(peers.size/pageSize));
   page=Math.max(0,Math.min(page,pages-1));
   $('page').textContent=(page+1)+' / '+pages;
@@ -178,8 +194,24 @@ function refresh(){
   }
   controls();
 }
-$('prev').onclick=()=>{page--;refresh()};
-$('next').onclick=()=>{page++;refresh()};
+let lastChange=-Infinity, followTimer;
+$('followSpeaker').onchange=()=>{
+  if($('followSpeaker').checked){
+    $('focusVideo').checked=true;
+    pageSize=1;
+    lastChange=-Infinity;
+  }
+  refresh();
+};
+call.on(E.ActiveSpeakersChanged,()=>{
+  if(ended || !$('followSpeaker').checked)return;
+  clearTimeout(followTimer);
+  const delay=lastChange+2000-performance.now();
+  if(delay<=0)refresh();
+  else followTimer=setTimeout(refresh,Math.ceil(delay));
+});
+$('prev').onclick=()=>{$('followSpeaker').checked=false;page--;refresh()};
+$('next').onclick=()=>{$('followSpeaker').checked=false;page++;refresh()};
 $('sound').onclick=async()=>{
   await call.startAudio();
   for(const v of document.querySelectorAll('video'))v.play().catch(()=>{});
@@ -433,6 +465,7 @@ async function receive(m){
 function leave(reason){
   if(ended)return;
   ended=true;
+  clearTimeout(followTimer);
   clearTimeout(retryTimer);
   $('retry').hidden=true;
   stop();

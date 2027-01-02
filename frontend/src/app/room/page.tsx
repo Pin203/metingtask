@@ -52,6 +52,7 @@ export default function RoomPage(){
 <label><input type="checkbox" id="autoRetry" /> Tự vào lại khi đứt kết nối phòng. Mic và camera sẽ tắt, ghi âm cần đồng ý lại và quyền chủ phòng có thể thay đổi.</label>
 <section id="guestQueue" hidden><strong>Khách đang chờ</strong><div id="guestRequests"/></section>
 <nav><button id="copy">Sao chép liên kết</button><button hidden id="rotate">Đổi liên kết</button><span id="expires"/><span id="size"></span><span id="indicator" role="status"></span></nav>
+<label><input id="followSpeaker" type="checkbox" /> Tự xem người đang nói · Ưu tiên chia sẻ màn hình. Chuyển trang để chọn thủ công.</label>
 <div className="layout"><div>
 <label><input id="focusVideo" type="checkbox" /> Ưu tiên âm thanh · Xem từng camera, vẫn nghe cả phòng</label>
 <small id="cameraMode" role="status"></small>
