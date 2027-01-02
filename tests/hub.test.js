@@ -110,6 +110,18 @@ function checks(createHub){
 }
 test('room policy',()=>checks(require('../backend/dist/hub').createHub));
 
+test('follow remote cameras without rapid switches or interrupting shares',()=>{
+  const follow=require('../frontend/follow-speaker');
+  const assert=require('node:assert/strict');
+  const people=[{id:'one',camera:true},{id:'two',camera:false},{id:'three',camera:true}];
+  assert.equal(follow(people,['self','two','three'],0,3000,0),2);
+  assert.equal(follow(people,['three'],0,100,0),0);
+  assert.equal(follow(people,[],2,3000,0),2);
+  assert.equal(follow(people,['one'],1,100,0),0);
+  people[1].screen=true;
+  assert.equal(follow(people,['three'],0,100,0),1);
+});
+
 function checkPages(subscribe){
   const groups=Array.from({length:49},()=>['microphone','camera','screen_share'].map(source=>({
     source,kind:source==='microphone'?'audio':'video',isDesired:false,

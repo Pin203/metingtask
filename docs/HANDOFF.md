@@ -35,6 +35,12 @@ Tiếp theo, kiểm tra lại sau mỗi lần chủ dự án ghép PR và đo ri
 
 Chạy npm run test:assignees đạt với Chromium và phản hồi Ollama giả lập trong tests/assignees.js. Câu đúng kèm việc bịa bị lọc, giữ danh sách cũ nếu mọi đề xuất đều bị loại. Tiếp theo đo với mô hình thật và dữ liệu tổng hợp.
 
+## Camera người nói · feat/follow-speaker
+
+Bật Tự xem người đang nói để nhận một hình, ưu tiên màn hình chia sẻ, giữ hình khi im lặng và tránh đổi liên tục trong hai giây. Đổi trang để trở về thủ công. DTX đã bật mặc định trong LiveKit, nay khai báo rõ. Chưa đo mức giảm khi im lặng trên thiết bị thật.
+
+Đã thử npm test (112), build, WEAK_NETWORK=1 node tests/browser.js. Một lượt riêng hết hạn ở bước chờ kết nối lại, chạy lại đạt. Bản ghép cục bộ với các PR #62–67 đạt cả kiểm thử trình duyệt với TEST_REMIX=1. Quy tắc ưu tiên hình được thử với danh sách người nói giả lập, chưa xác nhận tải 50 người.
+
 ## Bằng chứng và giới hạn
 
 Ở #14, Node 22.24.0, `npm test` đạt 6/6 gồm 3 ca mới trong `tests/assignees.test.mjs` (đã thêm vào package.json). `npm run test:assignees` build thành công và Chromium đạt trên / với `tests/assignees.js`. Đã kiểm tra hai hạn, câu gốc, gợi ý tên và chọn Mai Lan không tự duyệt. Giữ ca đảo thứ tự danh sách để phát hiện lỗi chọn tên đầu tiên. Không chạy lại cuộc gọi hay mô hình AI vì chỉ sửa quy tắc phân công.
