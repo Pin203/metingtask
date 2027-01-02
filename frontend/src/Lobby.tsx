@@ -73,6 +73,9 @@ export default function Lobby({meeting}: {meeting: Meeting}) {
           <input id="createdCode" readOnly value={code} onFocus={e=>e.target.select()}/>
         </label>}
       </div>}
+      {invited && <label><input id="hostAudio" type="checkbox" disabled={busy} />
+        Chỉ nghe chủ phòng để tiết kiệm dữ liệu. Micro của bạn vẫn phát nếu đã bật.
+      </label>}
       <button className="green" id="enter" disabled={busy || !name.trim()}>
         {busy ? 'Đang kết nối…' : invited ? 'Tham gia' : 'Tạo phòng'}
       </button>

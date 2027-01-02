@@ -53,6 +53,10 @@ Whisper có thể sai động từ hoặc nhầm tên. Giữ bước duyệt th�
 
 Với LOW_VIDEO=1, sẵn sàng sau 42,14 giây, cửa sổ thu 60,05 giây. Nhóm 44,34 giây, mỗi khách 45,78 giây, chủ phòng 56,46 giây. Chỉ bản chủ phòng đạt ngưỡng 90%. Không suy ra chất lượng trên thiết bị riêng từ máy giả lập chung. Tiếp theo đo tách các máy phát khỏi máy ghi và kiểm tra CPU, mất gói, thời gian âm thanh so với đồng hồ trước khi thử một giờ.
 
+## Nghe chọn lọc trên perf/speaker-choice sau #62
+
+Xem [hướng dẫn và kết quả](SPEAKER_CHOICE.md). Đã chạy npm test, npm run build và WEAK_NETWORK=1 node tests/browser.js. Kiểm tra ba người, chuyển nguồn nghe và đổi chủ phòng. Bài SDK tách bước kết nối và phát micro đạt đủ luồng nhưng ghi âm thiếu thời lượng. Không coi kết nối thành công là đủ để triển khai.
+
 ## Việc tiếp theo
 
 Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên PR riêng. Chuyển thẻ việc sang React, bỏ dấu duyệt khi đổi người hoặc hạn và chỉ xuất CSV các việc đã duyệt.
