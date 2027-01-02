@@ -29,6 +29,10 @@ Tiếp theo, kiểm tra lại sau mỗi lần chủ dự án ghép PR và đo ri
 - Mã điều khiển ở `frontend/src/meeting.js` và `frontend/src/tasks.js` vẫn cập nhật DOM trực tiếp. Không coi chuyển sang TypeScript là đã xong.
 
 
+## Kịch bản hội thoại · test/conversation
+
+Dùng [bài hội thoại](CONVERSATION.md) trước bài phát liên tục. npm run build, kiểm thử đơn vị nhận biết lượt nói nhỏ bị mất và ghép ngoại tuyến đạt. Bài trực tiếp 10 người hụt thời gian nguồn, 5 phòng chưa ổn định. Cần máy tạo tải riêng và đo đồng hồ nguồn trước khi kết luận giới hạn hay thay đổi chính sách nghe. Không tắt micro hoặc loại người nói nhỏ để đạt chỉ tiêu.
+
 ## fix/ai-validation từ main 8c16a89
 
 #14 và #15 đã vào main. frontend/src/tasks.js yêu cầu cụm hành động nguyên văn, giữ trống người và hạn khi không đối chiếu được bằng bộ tách theo mẫu. Đổi lại một số cách diễn giải đúng cũng bị loại. Đây là kiểm tra văn bản, chưa xác minh được ý nghĩa hay mọi lần đổi ý. Luôn duyệt thủ công.
