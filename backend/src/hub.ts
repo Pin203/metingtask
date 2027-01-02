@@ -8,6 +8,7 @@ interface Member {
   mic: boolean;
   cam: boolean;
   consent: boolean;
+  localTake?: boolean;
   hand: boolean;
 }
 
@@ -20,7 +21,7 @@ interface Room {
   host: string;
   channel: string;
   recording: boolean;
-  session?: {id:string, start:number};
+  session?: {id:string, start:number, localTake:boolean};
   locked: boolean;
   moderated: boolean;
   queue: Map<string, Member>;
@@ -58,10 +59,10 @@ export function createHub(
   }
   function roster(room: Room) {
     broadcast(room, {
-      sessionId: room.session?.id,
+      sessionId: room.session?.id, localTake:room.session?.localTake===true,
       type: 'room', host: room.host, locked: room.locked, recording: room.recording,
-      members: Array.from(room.members.values(), ({id,name,mic,cam,consent,hand}) =>
-        ({id,name,mic,cam,consent,hand}))
+      members: Array.from(room.members.values(), ({id,name,mic,cam,consent,hand,localTake}) =>
+        ({id,name,mic,cam,consent,hand,localTake:consent && localTake===true}))
     });
   }
   function reset(room: Room) {
@@ -192,7 +193,9 @@ export function createHub(
           roster(room);
           break;
         case 'consent':
+          if(room.recording && m.value===true)return;
           me.consent = m.value === true;
+          me.localTake = me.consent && m.localTake===true;
           if (m.value !== true && room.recording) reset(room);
           roster(room);
           break;
@@ -205,8 +208,11 @@ export function createHub(
           if (me.id !== room.host) return;
           if (m.value === true) {
             if (room.recording || ![...room.members.values()].every(p=>p.consent)) return;
+            const localTake=m.localTake===true;
+            if(localTake && (![...room.members.values()].every(p=>p.localTake) ||
+                ![...room.members.values()].some(p=>p.mic)))return;
             room.recording = true;
-            room.session = {id:uuid(), start:performance.now()};
+            room.session = {id:uuid(), start:performance.now(),localTake};
           } else reset(room);
           roster(room);
           break;

@@ -106,6 +106,19 @@ function checks(createHub){
   check(join('e',false,undefined,code).code===4005,'rate limit');
   clock+=60001;
   check(join('e',false,undefined,code).last().type==='waiting','code still requires approval');
+  const lead=join('local'), localGuest=join('local');
+  lead.emit('media',{mic:true});
+  lead.emit('consent',{value:true,localTake:true});
+  localGuest.emit('consent',{value:true});
+  lead.emit('record',{value:true,localTake:true});
+  check(!lead.last().recording,'local mode requires individual opt in');
+  localGuest.emit('consent',{value:true,localTake:true});
+  localGuest.emit('record',{value:true,localTake:true});
+  check(!lead.last().recording,'only host can initiate local mode');
+  lead.emit('record',{value:true,localTake:true});
+  check(localGuest.last().localTake && localGuest.last().recording,'same mode for all');
+  localGuest.emit('consent',{value:false});
+  check(!lead.last().recording && lead.last().members.every(p=>!p.localTake),'stop local capture on withdrawal');
   return passed;
 }
 test('room policy',()=>checks(require('../backend/dist/hub').createHub));

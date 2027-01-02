@@ -200,6 +200,55 @@ async function run(){
     await a.locator('#savedAudio section').filter({hasText:'1 đoạn'}).waitFor();
     const second=await b.locator('#downloads a').nth(1).getAttribute('download');
     assert.notEqual(first.split('_')[0],second.split('_')[0]);
+    // Both microphones must be saved at source without a mixed recording.
+    await a.check('#localTake');
+    await a.check('#consent');
+    await b.check('#consent');
+    await a.waitForFunction(()=>document.querySelector('#approval').textContent.includes('2/2 đồng ý'));
+    assert(await a.isDisabled('#record'));
+    await b.uncheck('#consent');
+    await b.check('#localTake');
+    await b.check('#consent');
+    await a.click('#record');
+    await b.waitForSelector('#indicator:not(:empty)');
+    await a.waitForTimeout(2200);
+    await b.uncheck('#consent');
+    const filesLocal=[];
+    const localLinks=[];
+    for(const [page,count] of [[a,7],[b,3]]){
+      await page.waitForFunction(n=>document.querySelectorAll('#downloads a').length===n,count);
+      await page.waitForFunction(()=>!document.querySelector('#indicator').textContent);
+      assert(!await page.isChecked('#localTake'));
+      const file=await page.locator('#downloads a').last().evaluate(async link=>{
+        const data=await (await fetch(link.href)).arrayBuffer();
+        const audio=await new OfflineAudioContext(1,1,16000).decodeAudioData(data);
+        return {name:link.download,duration:audio.duration,sound:audio.getChannelData(0).some(v=>Math.abs(v)>.001)};
+      });
+      assert(file.duration>1 && file.sound);
+      assert.match(file.name,/_backup-/);
+      filesLocal.push(file.name);
+      const box=page.locator('#downloads section').last();
+      await box.getByText(/Tệp dài/).waitFor();
+      await box.getByRole('button',{name:/Whisper/}).click();
+      await box.getByText(/Rời phòng trước/).waitFor();
+      localLinks.push(box.locator('a'));
+    }
+    assert.equal(filesLocal[0].split('_')[0],filesLocal[1].split('_')[0]);
+    assert.notEqual(filesLocal[0].split('_')[1],filesLocal[1].split('_')[1]);
+    if(process.env.TEST_REMIX==='1'){
+      const dir=await fs.mkdtemp('/tmp/meting-mix-');
+      try{
+        const paths=filesLocal.map(name=>dir+'/'+name);
+        for(const [i,link] of localLinks.entries()){
+          const bytes=await link.evaluate(async el=>Array.from(new Uint8Array(await (await fetch(el.href)).arrayBuffer())));
+          await fs.writeFile(paths[i],Buffer.from(bytes));
+        }
+        require('node:child_process').execFileSync(process.execPath,['scripts/remix.mjs',dir+'/mix.wav',...paths]);
+        assert((await fs.stat(dir+'/mix.wav')).size>32000);
+        console.log('Passed offline remix');
+      }finally{await fs.rm(dir,{recursive:true,force:true})}
+    }
+    console.log('Passed local capture on host and guest');
     await a.click('#append');
     const opened=a.context().waitForEvent('page');
     await a.click('#tasks');

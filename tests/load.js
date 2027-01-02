@@ -68,15 +68,17 @@ async function run(){
     await checkMedia(host,audioOnly?0:1);
     await host.click('#prev');
     await checkMedia(host);
+    const localTake=process.env.LOCAL_TAKE==='1';
+    if(localTake)await Promise.all(pages.map(p=>p.check('#localTake')));
     // Each room broadcast can redraw checkboxes before our own acknowledgement.
     await Promise.all(pages.map(p=>p.click('#consent')));
     await Promise.all(pages.map(p=>p.waitForFunction(
-      ()=>document.querySelector('#approval').textContent==='10/10 đồng ý' &&
+      ()=>document.querySelector('#approval').textContent.startsWith('10/10 đồng ý') &&
           document.querySelector('#consent').checked
     )));
-    const backup=process.env.MIC_BACKUP==='1';
+    const backup=!localTake && process.env.MIC_BACKUP==='1';
     if(backup)await Promise.all(pages.slice(1).map(p=>p.check('#backup')));
-    await host.check('#split');
+    if(!localTake)await host.check('#split');
     await host.click('#record');
     await Promise.all(pages.map(p=>p.waitForSelector('#indicator:not(:empty)')));
     const recordingStart=Date.now();
@@ -89,9 +91,10 @@ async function run(){
     console.log("Recording window (seconds)",elapsed);
     const failed=[];
     await pages[9].uncheck('#consent');
-    await host.waitForFunction(()=>document.querySelectorAll('#downloads a').length===11);
+    if(localTake)await Promise.all(pages.map(p=>p.waitForSelector('#downloads a')));
+    else await host.waitForFunction(()=>document.querySelectorAll('#downloads a').length===11);
     console.log('Audio clock warning (seconds)',await host.locator('#downloads [data-lag]').evaluateAll(rows=>rows.map(row=>row.dataset.lag)));
-    const checks=['Bản ghi nhóm',...pages.map((_,i)=>'Peer'+i+' ·')].map(label=>({page:host,label}));
+    const checks=localTake?pages.map(page=>({page,label:'Micro của tôi'})):['Bản ghi nhóm',...pages.map((_,i)=>'Peer'+i+' ·')].map(label=>({page:host,label}));
     if(backup)for(const page of pages.slice(1))checks.push({page,label:'Micro của tôi'});
     for(const [i,{page,label}] of checks.entries()){
       const link=page.locator('#downloads section').filter({hasText:label}).locator('a');

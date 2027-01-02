@@ -19,3 +19,9 @@ Nếu Whisper cục bộ hỗ trợ verbose_json kèm segments và start theo gi
 ### Thử bù khoảng lặng từ bản dự phòng
 
 Chỉ dùng với sự đồng ý của người cung cấp cả hai bản. Ví dụ `node scripts/remix.mjs nghe-thu.wav --repair-silence thu/*_track-* thu/*_backup-*`. Tùy chọn này tìm khoảng âm dưới −60 dB kéo dài ít nhất một giây trên nguồn dài hơn, chừa 100 mili giây hai đầu và chỉ chèn phần trùng thời gian từ nguồn thứ hai cùng người. Các nguồn phải còn đúng mốc. Một khoảng im lặng có thể là chủ ý. Kiểm tra lại trước khi chia sẻ vì có thể thu cả tiếng nền, lời ngoài cuộc họp hoặc tiếng vọng. Không tự bật, không ghi đè. Không xử lý đoạn bị cắt mất thời lượng hoặc cả hai nguồn đều thiếu.
+
+### Ghi trên từng máy
+
+Chọn **Ghi trên từng máy** trước khi đồng ý trên tất cả thiết bị, kể cả máy chủ phòng. Bật ít nhất một micro. Tùy chọn lưu từng đoạn chỉ dùng trên máy riêng để có thể khôi phục sau khi tải lại. Chủ phòng bấm **Ghi trên từng máy**. Khi một người rút đồng ý hoặc rời phòng, phiên ghi dừng. Máy không có micro không tạo tệp. Chế độ này bỏ bước trộn trực tiếp và không có bản nhóm dự phòng. Nếu cần bản nhóm, dùng chế độ thông thường.
+
+Mỗi người tải tệp micro, giữ nguyên tên và chỉ chuyển cho người ghép khi đồng ý. Không tự tải lên. Dùng lệnh ghép với các tệp cùng phiên, ví dụ `node scripts/remix.mjs cuoc-hop.wav thu/*_backup-*`. Kiểm tra đủ tệp và nghe lại trước khi phiên âm. Phần kiểm tra tự động trên trình duyệt chỉ giải mã bản riêng tối đa 8 MB và 5 phút. Tệp dài hơn cần kiểm tra ngoại tuyến. Tệp có thể thiếu tiếng dù đủ thời lượng. Nút Whisper trên trang họp chỉ hoạt động sau khi rời phòng. Duyệt lại nội dung và người nhận trước khi phân việc.
