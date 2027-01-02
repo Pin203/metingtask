@@ -52,9 +52,29 @@ $('focusVideo').onchange=()=>{
   page=Math.floor(first/pageSize);
   refresh();
 };
+// Local playback only. The host must always receive every microphone for recording.
+let speaker='';
+$('listenTo').onchange=()=>{
+  speaker=$('listenTo').value;
+  refresh();
+};
+function updateSpeakers(){
+  const host=room.host===me;
+  $('listenChoice').hidden=host;
+  if(host){speaker='';return}
+  const selector=$('listenTo');
+  const guests=room.members.filter(m=>m.id!==me && m.id!==room.host);
+  if(speaker && speaker!=='host' && !guests.some(m=>m.id===speaker))speaker='host';
+  selector.replaceChildren(new Option('Cả phòng',''),new Option('Chỉ chủ phòng','host'),
+    ...guests.map(m=>new Option('Chỉ '+m.name+(m.mic?'':' (tắt mic)'),m.id)));
+  selector.value=speaker;
+}
+function listen(id){
+  return room.host===me || !speaker || id===(speaker==='host'?room.host:speaker);
+}
 function ready(){
   return connected && room.members.every(m=>m.id===me ||
-    (call.remoteParticipants.has(m.id) && (!m.mic || peers.get(m.id)?.stream.getAudioTracks().length)));
+    (call.remoteParticipants.has(m.id) && (!m.mic || !listen(m.id) || peers.get(m.id)?.stream.getAudioTracks().length)));
 }
 function controls(){
   const ok=ready();
@@ -171,7 +191,11 @@ function refresh(){
     const visible=Math.floor(i++/pageSize)===page;
     p.fig.hidden=!visible;
     const remote=call.remoteParticipants.get(id);
-    const pubs=Array.from(remote?.trackPublications.values()||[]);
+    const pubs=Array.from(remote?.trackPublications.values()||[]).filter(pub=>{
+      if(pub.kind!=='audio' || listen(id))return true;
+      if(pub.isDesired)pub.setSubscribed(false);
+      return false;
+    });
     const selected=subscriptions(pubs,visible,$('skipCameras').checked);
     for(const t of p.stream.getTracks())if(!selected.includes(t))p.stream.removeTrack(t);
     for(const t of selected)if(!p.stream.getTrackById(t.id))p.stream.addTrack(t);
@@ -387,6 +411,7 @@ async function receive(m){
   $('lobby').hidden=true;
   $('meeting').hidden=$('notes').hidden=false;
   $('size').textContent=m.members.length+'/50';
+  updateSpeakers();
   $('people').replaceChildren();
   for(const [id,p] of peers){
     if(!m.members.some(x=>x.id===id)){
@@ -512,6 +537,7 @@ function openSignal(name,moderated,code,onRetry){
 $('cancelWait').onclick=()=>leave('Đã hủy yêu cầu.');
 async function joinRoom({name,audio,video,moderated,code,onRetry}){
   if(ended)throw Error('Disconnected');
+  speaker=$('hostAudio')?.checked?'host':'';
   try{
     devices={name,audio,video};openSignal(name,moderated,code,onRetry);
   }catch{

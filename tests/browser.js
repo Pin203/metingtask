@@ -76,6 +76,7 @@ async function run(){
         assert(await page.isEnabled('#enter'));
         assert.equal(await host.locator('#guestRequests button').count(),0);
         await page.fill('#roomCode',roomCode);
+        if(name==='Khách A')await page.check('#hostAudio');
       }
       await page.click('#enter');
       if(host){
@@ -278,6 +279,27 @@ async function run(){
     assert.equal(await d.evaluate(()=>window.deviceRequests),1);
     await d.waitForTimeout(1500);
     assert(await d.isHidden('#meeting'));
+    const lead=await enter(base+'/room','Chủ');
+    const guest=await enter(lead.url(),'Khách A',lead);
+    const peer=await enter(lead.url(),'Khách B',lead);
+    const heard=(page,names)=>page.waitForFunction(expected=>{
+      const audible=[...document.querySelectorAll('#tiles figure')].slice(1)
+        .filter(f=>f.querySelector('video').srcObject?.getAudioTracks()[0]?.readyState==='live');
+      return audible.map(f=>f.textContent).sort().join('|')===expected;
+    },names.sort().join('|'));
+    await heard(lead,['Khách A','Khách B']);
+    await heard(guest,['Chủ']);
+    await heard(peer,['Chủ','Khách A']);
+    await guest.selectOption('#listenTo',{label:'Chỉ Khách B'});
+    await heard(guest,['Khách B']);
+    await guest.selectOption('#listenTo','');
+    await heard(guest,['Chủ','Khách B']);
+    await guest.selectOption('#listenTo','host');
+    await heard(guest,['Chủ']);
+    await lead.click('#leave');
+    await guest.waitForSelector('#listenChoice',{state:'hidden'});
+    await heard(guest,['Khách B']);
+    console.log('Passed speaker switching and host promotion');
     console.log('Passed two-peer call, consent, download, notes, host transfer');
   }finally{server.kill();await browser?.close()}
 }
