@@ -57,10 +57,12 @@ function ready(){
 }
 function controls(){
   const ok=ready();
-  $('record').disabled=!room.recording && (!ok || !room.members.every(m=>m.consent));
-  $('record').textContent=room.recording?'Dừng ghi':'Ghi âm nhóm';
+  const localMode=$('localTake').checked;
+  const canStart=localMode ? connected && room.members.every(m=>m.localTake) && room.members.some(m=>m.mic) : ok;
+  $('record').disabled=!room.recording && (!canStart || !room.members.every(m=>m.consent));
+  $('record').textContent=room.recording?'Dừng ghi':localMode?'Ghi trên từng máy':'Ghi âm nhóm';
   $('status').textContent=ok?'Đã kết nối · LiveKit':'Đang kết nối thành viên…';
-  $('indicator').textContent=room.recording?'● Đang ghi âm':'';
+  $('indicator').textContent=room.recording?(room.localTake?'● Đang ghi trên từng máy':'● Đang ghi âm'):'';
 }
 const stems=new Map();
 let separate=false, busy=false, timeline;
@@ -96,7 +98,24 @@ function recordStem(id,t){
     stems.set(id,r);
   }catch{line('downloads','Không thể thu riêng '+label)}
 }
-function offerRecording(blob,label,timing){
+async function checkLocalDuration(box,blob,elapsed){
+  const result=document.createElement('p');
+  result.setAttribute('role','status');
+  box.append(result);
+  result.textContent='Thời gian ghi '+elapsed.toFixed(1)+' giây. Chưa xác minh thời lượng tệp.';
+  // Bound memory use on phones. Large recordings must be checked offline.
+  if(blob.size>8000000 || elapsed>300)return;
+  try{
+    const ctx=new OfflineAudioContext(1,1,16000);
+    const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());
+    result.textContent='Tệp dài '+decoded.duration.toFixed(1)+' / '+elapsed.toFixed(1)+' giây.';
+    if(clockLag(elapsed,decoded.duration)){
+      result.setAttribute('role','alert');
+      result.textContent+=' Có thể thiếu tiếng. Hãy nghe lại trước khi ghép và phiên âm.';
+    }
+  }catch{ /* Keep the unverified message and original download. */ }
+}
+function offerRecording(blob,label,timing,elapsed){
   const box=line('downloads','','section');
   const title=document.createElement('strong');
   title.textContent=(label||'Bản ghi nhóm')+' · phiên '+timing.file.slice(8,16)+
@@ -114,7 +133,9 @@ function offerRecording(blob,label,timing){
   const feedback=document.createElement('p');
   feedback.setAttribute('role','status');
   box.append(title,player,link,document.createElement('br'),button,feedback);
+  if(elapsed!==undefined)void checkLocalDuration(box,blob,elapsed);
   button.onclick=async()=>{
+    if(!ended){feedback.textContent='Rời phòng trước khi phiên âm để tránh làm gián đoạn cuộc họp.';return}
     if(busy){feedback.textContent='Hãy chờ bản đang xử lý.';return}
     if(blob.size>16000000){
       feedback.textContent='Bản ghi lớn hơn 16 MB. Tải xuống để xử lý ngoại tuyến.';
@@ -224,31 +245,48 @@ async function connect(m){
 }
 let backup;
 function stopBackup(){
-  if(backup?.state==='recording')backup.stop();
+  if(backup?.state==='recording'){backup.stopTime=performance.now();backup.stop()}
   if(backup)$('backup').checked=false;
   if(backup)resetSave();
   backup=null;
 }
 function backupMic(){
   const mic=local.getAudioTracks()[0];
-  if(backup || !mic || !$('backup').checked || !connected || ended ||
-     !room?.recording || room.host===me || !room.members.every(m=>m.consent))return;
+  if(backup || !connected || ended || !room?.recording || !room.members.every(m=>m.consent))return;
+  const localMode=room.localTake;
+  const fail=()=>{
+    if(localMode && room?.localTake){
+      $('localTake').checked=false;
+      send('consent',{value:false});
+      line('downloads','Lỗi ghi micro. Đã yêu cầu dừng phiên ghi trên từng máy.');
+    }
+  };
+  if(localMode){
+    if(!$('localTake').checked){fail();return}
+    if(!mic || mic.readyState!=='live'){
+      if(room.members.some(m=>m.id===me && m.mic))fail();
+      return;
+    }
+  }else if(!mic || !$('backup').checked || room.host===me)return;
   try{
     const parts=[];
     const own=new MediaRecorder(new MediaStream([mic]));
+    const started=performance.now();
     const mark=markRecording('backup-'+me);
     const persist=saveRecording(mark);
     own.ondataavailable=e=>{
       if(e.data.size){parts.push(e.data);persist(e.data)}
     };
-    own.onerror=()=>line('downloads','Không thu được bản dự phòng.');
+    own.onerror=()=>{if(backup===own)fail();line('downloads','Lỗi thu micro.');};
     own.onstop=()=>{
-      if(parts.length)offerRecording(new Blob(parts,{type:own.mimeType}),'Micro của tôi',mark());
+      if(backup===own)fail();
+      if(parts.length)offerRecording(new Blob(parts,{type:own.mimeType}),'Micro của tôi',mark(),localMode?((own.stopTime??performance.now())-started)/1000:undefined);
+      else line('downloads','Không thu được dữ liệu micro.');
     };
     own.start(1000);
     $('persistMic').disabled=true;
     backup=own;
-  }catch{line('downloads','Thiết bị không hỗ trợ ghi dự phòng.')}
+  }catch{fail();line('downloads','Thiết bị không hỗ trợ ghi micro.')}
 }
 // Stop local capture immediately, even when the server response is delayed.
 $('consent').addEventListener('change',e=>{
@@ -258,6 +296,11 @@ function resetSave(){
   $('persistMic').checked=false;
   $('persistMic').disabled=true;
 }
+$('localTake').onchange=()=>{
+  if(!$('localTake').checked && !$('backup').checked)resetSave();
+  else $('persistMic').disabled=false;
+  controls();
+};
 $('backup').onchange=()=>{
   if(!$('backup').checked){stopBackup();resetSave()}
   else $('persistMic').disabled=false;
@@ -377,6 +420,10 @@ async function receive(m){
   if(m.recording && timeline?.id!==m.sessionId){
     timeline={id:m.sessionId,origin:performance.now(),synced:false};
   }
+  if(!m.recording && timeline){
+    $('localTake').checked=false;
+    resetSave();
+  }
   if(!m.recording)timeline=null;
   room=m;
   attempt=0;
@@ -399,6 +446,8 @@ async function receive(m){
       (member.mic?'':' · Tắt mic')+(member.cam?'':' · Tắt hình')+(member.consent?' · Đồng ý ghi':''));
     if(member.id===me){
       $('consent').checked=member.consent;
+      $('localTake').disabled=member.consent;
+      if(member.consent && !member.localTake)$('localTake').checked=false;
       update({hand:member.hand});
     }
     else if(!peers.has(member.id)){
@@ -410,14 +459,16 @@ async function receive(m){
   $('lockRoom').textContent=m.locked?'Mở khóa phòng':'Khóa phòng';
   $('lockState').textContent=m.locked?'Phòng đã khóa · Người mới không thể vào.':'';
   $('approval').textContent=m.members.filter(x=>x.consent).length+'/'+m.members.length+' đồng ý';
-  $('persistGroup').disabled=m.recording;
+  if($('localTake').checked)$('approval').textContent+=' · '+m.members.filter(x=>x.localTake).length+'/'+m.members.length+' ghi riêng (cần ít nhất một mic bật)';
+  $('persistGroup').disabled=m.recording || $('localTake').checked;
   $('groupOption').hidden=$('splitOption').hidden=$('record').hidden=m.host!==me;
-  $('split').disabled=m.recording;
+  $('split').disabled=m.recording || $('localTake').checked;
   $('backupOption').hidden=m.host===me || !local.getAudioTracks().length;
-  $('backup').disabled=m.recording && !$('backup').checked;
+  $('backup').disabled=m.localTake || (m.recording && !$('backup').checked);
+  if(!m.recording && $('localTake').checked)$('persistMic').disabled=false;
   if(m.recording)backupMic();
   refresh();
-  if(m.host===me && m.recording && !recorder){
+  if(m.host===me && m.recording && !m.localTake && !recorder){
     try{if(!ready())throw Error();start()}catch{
       stop();
       send('record',{value:false});
@@ -490,7 +541,8 @@ function openSignal(name,moderated,code,onRetry){
       const message=JSON.parse(e.data);
       if(message.type==='clock'){
         if(timeline && timeline.id===message.sessionId && timeline.sent===message.sent){
-          timeline.origin=(received+message.sent)/2-message.elapsed;
+          // A delayed clock reply cannot move the start past the initial recording notice.
+          timeline.origin=Math.min(timeline.origin,(received+message.sent)/2-message.elapsed);
           timeline.synced=true;
         }
         return;
@@ -569,10 +621,14 @@ async function screen(){
   }catch{$('status').textContent='Chưa chia sẻ được màn hình.'}
 };
 $('lockRoom').onclick=()=>send('lock',{value:!room.locked});
-$('consent').onchange=e=>send('consent',{value:e.target.checked});
+$('consent').onchange=e=>{
+  if(!e.target.checked && room?.localTake)$('localTake').checked=false;
+  send('consent',{value:e.target.checked,localTake:$('localTake').checked});
+};
 $('record').onclick=async()=>{
   if(room.recording){send('record',{value:false});return}
   try{
+    if($('localTake').checked){send('record',{value:true,localTake:true});return}
     // Only the recording mix uses this context. Live playback stays on the media elements.
     audio??=new AudioContext({latencyHint:"playback"});
     await audio.resume();

@@ -65,6 +65,7 @@ export default function RoomPage(){
 </nav>
 <section><strong>Ghi âm cuộc họp</strong>
 <p>Khi tất cả đồng ý, chủ phòng có thể lưu tiếng cả nhóm và khách có thể tự lưu micro của mình. Rút đồng ý sẽ dừng ghi. Không thu hình.</p>
+<label><input id="localTake" type="checkbox" /> Ghi trên từng máy · Chọn trước khi đồng ý. Nếu chủ phòng chọn, mọi người phải chọn. Mỗi máy chỉ giữ micro của mình, không có bản nhóm. Tải tệp và tự chia sẻ để ghép sau buổi họp.</label>
 <label><input id="consent" type="checkbox" /> Tôi đồng ý cho ghi âm nhóm, thu riêng từng micro và phiên âm cục bộ. Chủ phòng có thể lưu bản nhóm trên thiết bị riêng.</label>
 <label id="groupOption" hidden><input type="checkbox" id="persistGroup" /> Lưu từng đoạn bản nhóm để khôi phục khi tải lại. Chỉ bật trên máy riêng vì người dùng chung trình duyệt có liên kết phòng có thể tải bản này.</label>
 <nav>
@@ -72,8 +73,8 @@ export default function RoomPage(){
   <span id="lockState" role="status"></span>
 </nav>
 <nav><label id="splitOption" hidden><input type="checkbox" id="split" /> Thu riêng từng micro (tốn thêm bộ nhớ)</label><button id="record" hidden>Ghi âm nhóm</button><span id="approval"></span></nav>
-<div id="backupOption" hidden><label><input type="checkbox" id="backup" /> Giữ bản dự phòng micro của tôi trên máy này khi cả phòng đang ghi. Tải xuống trước khi đóng trang.</label>
-<label><input type="checkbox" id="persistMic" disabled /> Lưu từng đoạn để khôi phục sau khi tải lại. Người dùng chung trình duyệt có liên kết phòng có thể tải bản này. Chỉ bật trên máy riêng.</label></div>
+<div id="backupOption" hidden><label><input type="checkbox" id="backup" /> Giữ bản dự phòng micro của tôi trên máy này khi cả phòng đang ghi. Tải xuống trước khi đóng trang.</label></div>
+<label><input type="checkbox" id="persistMic" disabled /> Lưu từng đoạn để khôi phục sau khi tải lại. Người dùng chung trình duyệt có liên kết phòng có thể tải bản này. Chỉ bật trên máy riêng.</label>
 </section></div>
 <aside><h2>Trong phòng</h2><div id="people"></div><h2>Trò chuyện</h2>
 <div id="messages" aria-live="polite"></div><form id="send"><input aria-label="Tin nhắn" id="text" maxLength={1500} placeholder="Nhắn cả nhóm…" required /><button>Gửi</button></form></aside></div>

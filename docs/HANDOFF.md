@@ -53,6 +53,10 @@ Với LOW_VIDEO=1, sẵn sàng sau 42,14 giây, cửa sổ thu 60,05 giây. Nhó
 
 Sau khi đối chiếu #14, làm mục 2 trong [lộ trình](ROADMAP.md) trên PR riêng. Chuyển thẻ việc sang React, bỏ dấu duyệt khi đổi người hoặc hạn và chỉ xuất CSV các việc đã duyệt.
 
+## Ghi trên từng máy · feat/host-mic-backup
+
+Xem [hướng dẫn âm thanh](AUDIO.md). Phải chọn trên từng máy trước khi đồng ý. Máy chủ kiểm tra đủ lựa chọn và quyền chủ phòng. Đã chạy npm test, build, kiểm tra Chromium và LOCAL_TAKE=1 AUDIO_ONLY=1 MEETING_SECONDS=60 node tests/load.js. Mười trang chung máy nhận đủ micro, cả mười tệp có tín hiệu nhưng chỉ dài 37,08–41,16 giây trong cửa sổ 61,807 giây. Không coi số tệp là bằng chứng ghi đủ. Đã thêm cảnh báo cho tệp ngắn và giới hạn hiệu chỉnh mốc khi phản hồi đồng hồ tới trễ. Cần thử trên thiết bị tách biệt, chưa đạt mục tiêu 60 phút.
+
 ## Cách cập nhật
 
 Thay thế nội dung đã lỗi thời. Ghi mốc mã, nhánh và PR, tệp đổi, lý do, cách đã thử, lệnh và kết quả, điều còn vướng và bước kế tiếp. Không sao chép log thô hoặc thông tin cuộc họp.
